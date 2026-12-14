@@ -542,7 +542,7 @@
         <div>🍜 <b>魔性道具：</b>吃牛肉麵回血、AI 芯片開啟三向狂發、黃金禮帽觸發 <b>大展鴻圖 FEVER</b>！</div>
         <div>🍼 <b>歌裡的東西都會飛來：</b>野生狗奶＝防護罩、好茶＝搖一搖清光障礙、武術師傅＝功夫無敵；打爆鼻屎奶奶會笑，肥嘟嘟要打三下！</div>
         <div>⏱️ <b>一首歌的時間：</b>原曲播完（約 1 分 14 秒）遊戲就結束，撐到最後還有剩的每顆心加 500 分！</div>
-        <div>🎮 <b>放著不動 8 秒：</b>咕咕嘎嘎會自己飛給你看，按任意鍵就回來。</div>
+        <div>🎮 <b>放著不動 8 秒：</b>咕咕嘎嘎會自己飛給你看（有歌有語音），按任意鍵就回來。</div>
         <div>🎤 <b>歌詞貼紙：</b>下方字幕跟著歌跑，做到歌詞裡的事就得到貼紙，<b>集滿 8 張</b>整首歌唱完、大加分！</div>
       </div>
       <button class="primary-btn" id="startBtn">🚀 開始起飛！</button>
@@ -2197,7 +2197,7 @@
           width: '100%', height: '100%', videoId: SONG_ID,
           playerVars: { playsinline: 1, controls: 1, rel: 0, modestbranding: 1, rel: 0 },
           events: {
-            onReady: () => { song.ready = true; if (gameState === STATE.PLAYING && !game.demo && sound.musicOn) songPlay(true); },
+            onReady: () => { song.ready = true; if (gameState === STATE.PLAYING && sound.musicOn) songPlay(true); },
             onError: () => { song.failed = true; if (gameState === STATE.PLAYING) sound.startBgm(); },
             onStateChange: (e) => { if (e.data === 0 && gameState === STATE.PLAYING) endGame(true); }
           }
@@ -2305,9 +2305,12 @@
     }
     function startDemo() {
       demoSaved = { voice: sound.voiceOn, auto: input.autoMj, high: highScore };
-      sound.voiceOn = false;
       resetGame();
       game.demo = true; game.demoT = 0;
+      // 示範也放原曲、喊語音（跟玩家的音樂／語音開關一致）
+      sound.init();
+      if (!(sound.musicOn && songPlay(true))) { if (sound.musicOn && (song.failed || !window.YT)) sound.startBgm(); }
+      sound.speak('咕咕嘎嘎！自動示範！', true);
       game.timeLeft = SONG_LEN;
       input.autoMj = true; input.flyKey = false; input.flyPointer = false; input.shootHeld = false;
       gameState = STATE.PLAYING;
@@ -2319,6 +2322,8 @@
     function stopDemo() {
       if (!game.demo) return;
       game.demo = false;
+      songPause(); sound.stopBgm();
+      try { window.speechSynthesis.cancel(); } catch (e) {}
       if (demoSaved) {
         sound.voiceOn = demoSaved.voice; input.autoMj = demoSaved.auto;
         highScore = demoSaved.high; highScoreDisplay.textContent = highScore;
@@ -2331,7 +2336,7 @@
       idleT = 0;
     }
     function idleTick(dt) {
-      if (gameState === STATE.TITLE && !game.demo) {
+      if ((gameState === STATE.TITLE || gameState === STATE.GAMEOVER) && !game.demo) {
         idleT += dt;
         if (idleT >= DEMO_IDLE) startDemo();
       } else idleT = 0;
