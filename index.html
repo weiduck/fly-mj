@@ -665,7 +665,7 @@
       speak(text, force = false) {
         if (!this.voiceOn || !('speechSynthesis' in window)) return;
         const now = performance.now();
-        if (!force && now - this.lastSpeechTime < 2800) return;
+        if (!force && now - this.lastSpeechTime < 1600) return;
         this.lastSpeechTime = now;
 
         try {
@@ -1111,9 +1111,11 @@
       sound.sfxShoot();
       spawnParticles(p.x, p.y, '#00f5d4', 14);
       spawnFloatText(p.x + 10, p.y - 36, '閃！', '#00f5d4', 26);
+      let perfect = false;
 
       // 完美閃身：障礙已經貼到身邊才閃
       if (threat && threat.x - p.x < 95 && Math.abs(threat.y - p.y) < p.radius + threat.radius + 10) {
+        perfect = true;
         const mult = game.feverTimer > 0 ? 3 : 1;
         game.score += 200 * mult;
         game.combo++; game.comboTimer = 2.5;
@@ -1124,9 +1126,9 @@
           if (game.feverEnergy >= 100) { triggerFever(); earnSticker('dance', p.x, p.y); }
         }
         spawnFloatText(p.x, p.y - 60, '🥋 完美閃身！+' + (200 * mult), '#ffea00', 28);
-        sound.speak('閃身步！');
         earnSticker('master', p.x, p.y);
       }
+      sound.speak(perfect ? '閃身步！完美閃身！' : '閃身步！', true);
     }
 
     function triggerFever() {
@@ -1255,6 +1257,8 @@
       });
     }
 
+    function pickOne(a) { return a[Math.floor(Math.random() * a.length)]; }
+
     function earnSticker(key, x, y) {
       if (game.stickers[key]) return;
       game.stickers[key] = true;
@@ -1262,6 +1266,7 @@
       const st = STICKERS.find(s => s.key === key);
       const lyric = LYRICS.find(l => l.key === key);
       spawnFloatText(x, y - 40, `🎤 歌詞貼紙 ${st.icon}「${lyric.hl}」`, '#ff66b2', 22);
+      sound.speak('歌詞貼紙，' + lyric.hl + '！');
       refreshStickers();
       // 字幕跳到這句歌詞（原曲在播時字幕跟著歌，不跳）
       if (!songPlaying()) game.lyricIdx = LYRICS.indexOf(lyric);
@@ -1371,6 +1376,7 @@
         if (game.feverTimer <= 0) {
           game.feverTimer = 0;
           game.feverEnergy = 0;
+          sound.speak('咕咕嘎嘎，繼續飛！', true);
         }
       }
 
@@ -1535,6 +1541,7 @@
             sound.sfxHit();
             spawnParticles(game.player.x, game.player.y, '#ffffff', 22);
             spawnFloatText(game.player.x, game.player.y - 30, '🍼 狗奶護體擋下來了！', '#ffffff', 22);
+            sound.speak('狗奶護體！', true);
             game.obstacles.splice(i, 1);
           } else if (game.player.invulnTimer <= 0) {
             game.hp--;
@@ -1545,6 +1552,8 @@
             sound.sfxHurt();
             spawnParticles(game.player.x, game.player.y, '#ff0055', 20);
             spawnFloatText(game.player.x, game.player.y - 30, '哎呀！扣血 -1 ❤️', '#ff4d6d', 22);
+            if (game.hp === 1) sound.speak('只剩一顆心！快閃身步！', true);
+            else if (game.hp > 1) sound.speak(pickOne(['哎呀！咕咕嘎嘎！', '好痛！嘎！', '哎喲喂呀！']), true);
             game.obstacles.splice(i, 1);
 
             if (game.hp <= 0) {
@@ -1579,6 +1588,7 @@
             if (game.hp < game.maxHp) {
               game.hp++;
               spawnFloatText(p.x, p.y, '🍜 忘情牛肉麵！血量 +1 ❤️', '#00f5d4', 24);
+              sound.speak('忘情牛肉麵！吃了不燒心！', true);
             } else {
               game.score += 500 * scoreMult;
               spawnFloatText(p.x, p.y, '🍜 滿血吃麵！+' + (500 * scoreMult), '#ffea00', 24);
@@ -1588,6 +1598,7 @@
             spawnFloatText(p.x, p.y, '🤖 AI 算力超頻！三向狂發MJ！', '#00f5d4', 24);
             sound.speak('算力啟動！');
           } else if (p.type === 'hat') {
+            sound.speak('黃金禮帽！', true);
             triggerFever();
             earnSticker('dance', p.x, p.y);
           } else if (p.type === 'milk') {
@@ -1606,7 +1617,7 @@
           } else if (p.type === 'master') {
             game.kungfuTimer = 4.0;
             spawnFloatText(p.x, p.y, '🥋 學功夫練武術！閃身步無敵！', '#ffea00', 24);
-            sound.speak('閃身步！');
+            sound.speak('學功夫練武術，師傅教我閃身步！', true);
             earnSticker('master', p.x, p.y);
           }
           if (p.type === 'noodle') earnSticker('noodle', p.x, p.y);
@@ -1646,15 +1657,19 @@
       if (obs.type === 'booger') {
         spawnFloatText(obs.x, obs.y - 30, '👵😂 奶奶笑了！', '#b9fbc0', 22);
         earnSticker('booger', obs.x, obs.y);
+        sound.speak(pickOne(['鼻屎弄得奶奶笑！', '奶奶笑了！']));
       } else if (obs.type === 'cabbage') {
         spawnFloatText(obs.x, obs.y - 30, '🥬 白菜！', '#b9fbc0', 22);
         earnSticker('tea', obs.x, obs.y);
+        sound.speak('白菜對我笑！');
       } else if (obs.type === 'dog') {
+        sound.speak('大狗對我叫！');
         spawnFloatText(obs.x, obs.y - 30, '🐕 大狗對我叫！', '#ffd166', 22);
       } else if (obs.type === 'chubby') {
         spawnFloatText(obs.x, obs.y - 30, '🐷 膽子肥嘟嘟！', '#ffafcc', 24);
         game.score += 300 * scoreMult;
         earnSticker('chubby', obs.x, obs.y);
+        sound.speak('你的膽子，真是肥嘟嘟！', true);
       }
 
       // 累積 Fever 能量
@@ -1670,8 +1685,8 @@
       if (game.combo > 0 && game.combo % 10 === 0) {
         const praise = COMBO_PRAISES[Math.floor(Math.random() * COMBO_PRAISES.length)];
         spawnFloatText(W * 0.5, H * 0.28, `${game.combo} COMBO！${praise}`, '#ff007f', 30);
-        const lines = ['中國人能飛！', '邊飛邊發MJ！', '大展鴻圖！', '咕咕嘎嘎！', '奶奶笑！', '肥嘟嘟！'];
-        sound.speak(lines[Math.floor(Math.random() * lines.length)]);
+        const lines = ['中國人能飛！', '邊飛邊發MJ！', '大展鴻圖！', '咕咕嘎嘎！', '奶奶笑！', '肥嘟嘟！', '扭出大繃住時代！', '來杯好茶搖一搖！'];
+        sound.speak(game.combo + '連擊！' + pickOne(lines), true);
       }
     }
 
@@ -2216,6 +2231,7 @@
 
     function endGame() {
       gameState = STATE.GAMEOVER;
+      sound.speak(pickOne(['咕咕嘎嘎……飛不動了', '嘎！墜機了！再飛一次！']), true);
       songPause();
       hudEl.style.display = 'none';
       gameOverOverlay.classList.remove('hidden');
