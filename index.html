@@ -640,7 +640,7 @@
     }
 
     // 遊戲狀態枚舉
-    const STATE = { TITLE: 0, PLAYING: 1, GAMEOVER: 2 };
+    const STATE = { TITLE: 0, PLAYING: 1, GAMEOVER: 2, DEMO_END: 3 };
     let gameState = STATE.TITLE;
 
     // 持久化最高分
@@ -1571,7 +1571,8 @@
             sound.speak('狗奶護體！', true);
             game.obstacles.splice(i, 1);
           } else if (game.player.invulnTimer <= 0) {
-            game.hp--;
+            // 示範模式不會墜機：最少留一顆心，才能把整首歌飛完
+            if (!(game.demo && game.hp <= 1)) game.hp--;
             game.combo = 0;
             game.player.invulnTimer = 1.6;
             game.shakeTimer = 0.35;
@@ -1579,7 +1580,8 @@
             sound.sfxHurt();
             spawnParticles(game.player.x, game.player.y, '#ff0055', 20);
             spawnFloatText(game.player.x, game.player.y - 30, '哎呀！扣血 -1 ❤️', '#ff4d6d', 22);
-            if (game.hp === 1) sound.speak('只剩一顆心！快閃身步！', true);
+            if (game.demo && game.hp === 1) sound.speak(pickOne(['哎呀！咕咕嘎嘎！', '好痛！嘎！', '哎喲喂呀！']), true);
+            else if (game.hp === 1) sound.speak('只剩一顆心！快閃身步！', true);
             else if (game.hp > 1) sound.speak(pickOne(['哎呀！咕咕嘎嘎！', '好痛！嘎！', '哎喲喂呀！']), true);
             game.obstacles.splice(i, 1);
 
@@ -2269,13 +2271,12 @@
     // =========================================
     // 自動示範模式：標題畫面放著不動 8 秒，咕咕嘎嘎自己飛
     // =========================================
-    const DEMO_IDLE = 8, DEMO_LEN = 30;
+    const DEMO_IDLE = 8; // 示範一直飛到整首歌放完
     const demoBanner = document.getElementById('demoBanner');
     let idleT = 0, demoSaved = null;
     function demoPilot(dt) {
       const p = game.player;
       game.demoT += dt;
-      if (game.demoT >= DEMO_LEN) { stopDemo(); return; }
       // 想去的高度：有道具就去吃，沒有就在中間附近晃
       let goal = H * 0.5 + Math.sin(game.demoT * 0.9) * H * 0.18;
       let near = null;
@@ -2319,11 +2320,11 @@
       hudEl.style.display = 'block';
       demoBanner.style.display = 'block';
     }
-    function stopDemo() {
+    function stopDemo(keepVoice) {
       if (!game.demo) return;
       game.demo = false;
       songPause(); sound.stopBgm();
-      try { window.speechSynthesis.cancel(); } catch (e) {}
+      if (!keepVoice) { try { window.speechSynthesis.cancel(); } catch (e) {} }
       if (demoSaved) {
         sound.voiceOn = demoSaved.voice; input.autoMj = demoSaved.auto;
         highScore = demoSaved.high; highScoreDisplay.textContent = highScore;
@@ -2364,7 +2365,18 @@
 
     function endGame(finished) {
       if (gameState !== STATE.PLAYING) return;
-      if (game.demo) { stopDemo(); return; }
+      if (game.demo) {
+        if (finished) {
+          // 示範飛完整首：喊結尾，停 3 秒再回標題
+          songPause(); sound.stopBgm();
+          spawnFloatText(W / 2, H / 2, '🎉 整首歌飛完了！', '#ffea00', 40);
+          sound.speak('整首歌飛完了！咕咕嘎嘎大展鴻圖！換你玩！', true);
+          gameState = STATE.DEMO_END;
+          setTimeout(() => { if (gameState === STATE.DEMO_END) { gameState = STATE.PLAYING; stopDemo(true); } }, 3500);
+          return;
+        }
+        stopDemo(); return;
+      }
       gameState = STATE.GAMEOVER;
       document.getElementById('endTitle').textContent = finished ? '🎉 整首歌飛完了！' : '💥 墜機了！';
       if (finished) game.score += game.hp * 500;
