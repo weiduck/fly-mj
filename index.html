@@ -95,6 +95,17 @@
       box-shadow: 0 0 10px rgba(255, 0, 127, 0.6);
     }
 
+    #timerBox {
+      position: absolute; top: 74px; left: 50%; transform: translateX(-50%);
+      padding: 4px 16px; border-radius: 999px; font-size: 22px; font-weight: 900;
+      color: #fff; background: rgba(10, 0, 30, 0.72); border: 2px solid #00e5ff;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.6); pointer-events: none; z-index: 5;
+      font-variant-numeric: tabular-nums; letter-spacing: 1px;
+    }
+    #timerBox.low { color: #ffea00; border-color: #ff3355; box-shadow: 0 0 16px rgba(255, 51, 85, 0.9); animation: timerPulse 0.5s ease-in-out infinite alternate; }
+    @keyframes timerPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.15); } }
+    @media (max-width: 700px) { #timerBox { top: 128px; font-size: 18px; } }
+
     /* 中央 Fever 能量條 */
     .hud-center {
       flex: 1;
@@ -494,6 +505,7 @@
       </div>
     </div>
 
+    <div id="timerBox">⏱️ 歌曲剩 <span id="timerVal">1:14</span></div>
     <div id="songBox"><div class="cap">🎵 原曲：中國人能飛 邊飛邊發MJ</div><div id="songFrame"></div></div>
     <div id="lyricBar">
       <div id="lyricLine">中國人能飛，邊飛邊發 MJ</div>
@@ -518,6 +530,7 @@
         <div>🥋 <b>閃身步：</b>按 <b>K / Shift</b> 或「閃身步」鈕，腰一擰就滑出去，自動閃開最近的障礙；<b>貼身才閃＝完美閃身</b>，時間變慢、加分加能量！</div>
         <div>🍜 <b>魔性道具：</b>吃牛肉麵回血、AI 芯片開啟三向狂發、黃金禮帽觸發 <b>大展鴻圖 FEVER</b>！</div>
         <div>🍼 <b>歌裡的東西都會飛來：</b>野生狗奶＝防護罩、好茶＝搖一搖清光障礙、武術師傅＝功夫無敵；打爆鼻屎奶奶會笑，肥嘟嘟要打三下！</div>
+        <div>⏱️ <b>一首歌的時間：</b>原曲播完（約 1 分 14 秒）遊戲就結束，撐到最後還有剩的每顆心加 500 分！</div>
         <div>🎤 <b>歌詞貼紙：</b>下方字幕跟著歌跑，做到歌詞裡的事就得到貼紙，<b>集滿 8 張</b>整首歌唱完、大加分！</div>
       </div>
       <button class="primary-btn" id="startBtn">🚀 開始起飛！</button>
@@ -528,7 +541,7 @@
   <div class="overlay hidden" id="gameOverOverlay">
     <div class="card">
       <div class="title-badge">飛行結算報告</div>
-      <h2 class="game-title" style="font-size: 30px;">起飛結束！</h2>
+      <h2 class="game-title" style="font-size: 30px;" id="endTitle">起飛結束！</h2>
       <div class="rank-title" id="rankTitle">大展鴻圖咕咕嘎嘎</div>
       <div class="stats-grid">
         <div class="stat-card">
@@ -2168,11 +2181,11 @@
       try {
         song.player = new YT.Player('songFrame', {
           width: '100%', height: '100%', videoId: SONG_ID,
-          playerVars: { playsinline: 1, controls: 1, rel: 0, modestbranding: 1, loop: 1, playlist: SONG_ID },
+          playerVars: { playsinline: 1, controls: 1, rel: 0, modestbranding: 1, rel: 0 },
           events: {
             onReady: () => { song.ready = true; if (gameState === STATE.PLAYING && sound.musicOn) songPlay(true); },
             onError: () => { song.failed = true; if (gameState === STATE.PLAYING) sound.startBgm(); },
-            onStateChange: (e) => { if (e.data === 0 && gameState === STATE.PLAYING && sound.musicOn) songPlay(true); }
+            onStateChange: (e) => { if (e.data === 0 && gameState === STATE.PLAYING) endGame(true); }
           }
         });
       } catch (e) { song.failed = true; }
@@ -2216,9 +2229,33 @@
       return k;
     }
 
+    // 遊戲時間＝原曲長度：歌播完遊戲就結束
+    const SONG_LEN = 73.8;
+    const timerBox = document.getElementById('timerBox');
+    const timerVal = document.getElementById('timerVal');
+    function songLen() {
+      try { const d = song.player.getDuration(); if (d > 30) return d; } catch (e) {}
+      return SONG_LEN;
+    }
+    function updateTimer(dt) {
+      if (gameState !== STATE.PLAYING) return;
+      let synced = false;
+      if (songPlaying()) {
+        const left = songLen() - song.player.getCurrentTime();
+        // 剛 seek 回開頭時播放器可能還回報舊秒數，差太多就不採用
+        if (Math.abs(left - game.timeLeft) < 5) { game.timeLeft = left; synced = true; }
+      }
+      if (!synced) game.timeLeft -= dt;
+      const t = Math.max(0, Math.ceil(game.timeLeft));
+      timerVal.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+      timerBox.classList.toggle('low', game.timeLeft <= 10);
+      if (game.timeLeft <= 0) endGame(true);
+    }
+
     function startGame() {
       sound.init();
       resetGame();
+      game.timeLeft = SONG_LEN;
       // 有原曲就放原曲，載不到（例如離線）才用內建電音
       if (!(sound.musicOn && songPlay(true))) { if (song.failed || !window.YT) sound.startBgm(); }
       gameState = STATE.PLAYING;
@@ -2228,9 +2265,12 @@
       sound.speak('咕咕嘎嘎！', true);
     }
 
-    function endGame() {
+    function endGame(finished) {
+      if (gameState !== STATE.PLAYING) return;
       gameState = STATE.GAMEOVER;
-      sound.speak(pickOne(['咕咕嘎嘎……飛不動了', '嘎！墜機了！再飛一次！']), true);
+      document.getElementById('endTitle').textContent = finished ? '🎉 整首歌飛完了！' : '💥 墜機了！';
+      if (finished) game.score += game.hp * 500;
+      sound.speak(finished ? '整首歌飛完了！咕咕嘎嘎大展鴻圖！' : pickOne(['咕咕嘎嘎……飛不動了', '嘎！墜機了！再飛一次！']), true);
       songPause();
       hudEl.style.display = 'none';
       gameOverOverlay.classList.remove('hidden');
@@ -2246,7 +2286,8 @@
       document.getElementById('finalStickers').textContent = `${game.totalStickers} 張`;
       document.getElementById('finalSongs').textContent = `${game.songsDone} 次`;
       rankTitleEl.textContent = getRankTitle(game.score);
-      sound.speak('咕咕嘎嘎！再飛一次！', true);
+      if (game.score > highScore) highScore = game.score;
+      try { localStorage.setItem('ccf_mj_highscore', String(highScore)); } catch (e) {}
     }
 
     // =========================================
@@ -2354,6 +2395,7 @@
       lastTime = timestamp;
 
       update(dt);
+      updateTimer(dt);
       draw();
       requestAnimationFrame(gameLoop);
     }
