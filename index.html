@@ -106,6 +106,16 @@
     @keyframes timerPulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.15); } }
     @media (max-width: 700px) { #timerBox { top: 128px; font-size: 18px; } }
 
+    #demoBanner {
+      display: none; position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%);
+      padding: 12px 26px; border-radius: 18px; text-align: center; pointer-events: none; z-index: 6;
+      background: rgba(10, 0, 30, 0.6); border: 2px solid #ffea00; color: #fff;
+      font-size: 22px; font-weight: 900; text-shadow: 0 0 10px #ff007f;
+      animation: demoBlink 1.1s ease-in-out infinite alternate;
+    }
+    #demoBanner .sub { display: block; font-size: 15px; color: #ffea00; margin-top: 4px; }
+    @keyframes demoBlink { from { opacity: 1; } to { opacity: 0.45; } }
+
     /* 中央 Fever 能量條 */
     .hud-center {
       flex: 1;
@@ -505,6 +515,7 @@
       </div>
     </div>
 
+    <div id="demoBanner">🎮 自動示範中<span class="sub">按任意鍵或點一下畫面，就換你玩！</span></div>
     <div id="timerBox">⏱️ 歌曲剩 <span id="timerVal">1:14</span></div>
     <div id="songBox"><div class="cap">🎵 原曲：中國人能飛 邊飛邊發MJ</div><div id="songFrame"></div></div>
     <div id="lyricBar">
@@ -531,6 +542,7 @@
         <div>🍜 <b>魔性道具：</b>吃牛肉麵回血、AI 芯片開啟三向狂發、黃金禮帽觸發 <b>大展鴻圖 FEVER</b>！</div>
         <div>🍼 <b>歌裡的東西都會飛來：</b>野生狗奶＝防護罩、好茶＝搖一搖清光障礙、武術師傅＝功夫無敵；打爆鼻屎奶奶會笑，肥嘟嘟要打三下！</div>
         <div>⏱️ <b>一首歌的時間：</b>原曲播完（約 1 分 14 秒）遊戲就結束，撐到最後還有剩的每顆心加 500 分！</div>
+        <div>🎮 <b>放著不動 8 秒：</b>咕咕嘎嘎會自己飛給你看，按任意鍵就回來。</div>
         <div>🎤 <b>歌詞貼紙：</b>下方字幕跟著歌跑，做到歌詞裡的事就得到貼紙，<b>集滿 8 張</b>整首歌唱完、大加分！</div>
       </div>
       <button class="primary-btn" id="startBtn">🚀 開始起飛！</button>
@@ -1398,6 +1410,8 @@
         if (game.comboTimer <= 0) game.combo = 0;
       }
 
+      if (game.demo) demoPilot(dt);
+
       // 玩家噴射飛行物理（滑順手感）
       const thrusting = input.flyKey || input.flyPointer;
       const gravity = 980;
@@ -2183,7 +2197,7 @@
           width: '100%', height: '100%', videoId: SONG_ID,
           playerVars: { playsinline: 1, controls: 1, rel: 0, modestbranding: 1, rel: 0 },
           events: {
-            onReady: () => { song.ready = true; if (gameState === STATE.PLAYING && sound.musicOn) songPlay(true); },
+            onReady: () => { song.ready = true; if (gameState === STATE.PLAYING && !game.demo && sound.musicOn) songPlay(true); },
             onError: () => { song.failed = true; if (gameState === STATE.PLAYING) sound.startBgm(); },
             onStateChange: (e) => { if (e.data === 0 && gameState === STATE.PLAYING) endGame(true); }
           }
@@ -2252,8 +2266,86 @@
       if (game.timeLeft <= 0) endGame(true);
     }
 
+    // =========================================
+    // 自動示範模式：標題畫面放著不動 8 秒，咕咕嘎嘎自己飛
+    // =========================================
+    const DEMO_IDLE = 8, DEMO_LEN = 30;
+    const demoBanner = document.getElementById('demoBanner');
+    let idleT = 0, demoSaved = null;
+    function demoPilot(dt) {
+      const p = game.player;
+      game.demoT += dt;
+      if (game.demoT >= DEMO_LEN) { stopDemo(); return; }
+      // 想去的高度：有道具就去吃，沒有就在中間附近晃
+      let goal = H * 0.5 + Math.sin(game.demoT * 0.9) * H * 0.18;
+      let near = null;
+      game.powerups.forEach(u => { if (u.x > p.x && u.x - p.x < 420 && (!near || u.x < near.x)) near = u; });
+      if (near) goal = near.y;
+      // 在候選高度裡挑最安全、又離目標近的
+      let bestY = goal, bestScore = -1e9;
+      for (let y = 70; y <= H - 70; y += 18) {
+        let sc = -Math.abs(y - goal) * 0.6 - Math.abs(y - p.y) * 0.35;
+        game.obstacles.forEach(o => {
+          const dx = o.x - p.x;
+          if (dx < -30 || dx > 340) return;
+          const gap = Math.abs(y - o.y) - (p.radius + o.radius + 26);
+          if (gap < 0) sc -= (900 - dx * 1.8) + (-gap) * 6;
+        });
+        if (sc > bestScore) { bestScore = sc; bestY = y; }
+      }
+      // 預測一點點未來，避免衝過頭
+      input.flyKey = p.y + p.vy * 0.16 > bestY;
+      // 快撞上就閃身步
+      if (p.dashT <= 0) {
+        for (const o of game.obstacles) {
+          const dx = o.x - p.x;
+          if (dx > 0 && dx < 90 && Math.abs(o.y - p.y) < p.radius + o.radius + 4) { doDash(); break; }
+        }
+      }
+    }
+    function startDemo() {
+      demoSaved = { voice: sound.voiceOn, auto: input.autoMj, high: highScore };
+      sound.voiceOn = false;
+      resetGame();
+      game.demo = true; game.demoT = 0;
+      game.timeLeft = SONG_LEN;
+      input.autoMj = true; input.flyKey = false; input.flyPointer = false; input.shootHeld = false;
+      gameState = STATE.PLAYING;
+      titleOverlay.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+      hudEl.style.display = 'block';
+      demoBanner.style.display = 'block';
+    }
+    function stopDemo() {
+      if (!game.demo) return;
+      game.demo = false;
+      if (demoSaved) {
+        sound.voiceOn = demoSaved.voice; input.autoMj = demoSaved.auto;
+        highScore = demoSaved.high; highScoreDisplay.textContent = highScore;
+      }
+      input.flyKey = false;
+      gameState = STATE.TITLE;
+      demoBanner.style.display = 'none';
+      hudEl.style.display = 'none';
+      titleOverlay.classList.remove('hidden');
+      idleT = 0;
+    }
+    function idleTick(dt) {
+      if (gameState === STATE.TITLE && !game.demo) {
+        idleT += dt;
+        if (idleT >= DEMO_IDLE) startDemo();
+      } else idleT = 0;
+    }
+    // 示範中碰任何東西：回到標題畫面（像街機一樣）
+    ['keydown', 'pointerdown'].forEach(ev => window.addEventListener(ev, (e) => {
+      idleT = 0;
+      if (game.demo) { e.preventDefault(); e.stopImmediatePropagation(); stopDemo(); }
+    }, true));
+    window.__mjDemo = { startDemo, stopDemo, isDemo: () => !!game.demo };
+
     function startGame() {
       sound.init();
+      game.demo = false; demoBanner.style.display = 'none';
       resetGame();
       game.timeLeft = SONG_LEN;
       // 有原曲就放原曲，載不到（例如離線）才用內建電音
@@ -2267,6 +2359,7 @@
 
     function endGame(finished) {
       if (gameState !== STATE.PLAYING) return;
+      if (game.demo) { stopDemo(); return; }
       gameState = STATE.GAMEOVER;
       document.getElementById('endTitle').textContent = finished ? '🎉 整首歌飛完了！' : '💥 墜機了！';
       if (finished) game.score += game.hp * 500;
@@ -2396,6 +2489,7 @@
 
       update(dt);
       updateTimer(dt);
+      idleTick(dt);
       draw();
       requestAnimationFrame(gameLoop);
     }
