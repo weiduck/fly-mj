@@ -231,6 +231,16 @@
     }
 
     /* 左下角觸控飛行提示 */
+    /* 原曲播放器（YouTube 官方嵌入） */
+    #songBox {
+      position: fixed; left: 12px; bottom: 68px; z-index: 12;
+      width: 200px; border-radius: 10px; overflow: hidden;
+      border: 2px solid #ff66b2; background: #000;
+      box-shadow: 0 0 14px rgba(255,102,178,.6);
+    }
+    #songBox .cap { font-size: 12px; color: #fff; background: rgba(15,5,38,.9); padding: 3px 6px; }
+    #songFrame { width: 200px; height: 113px; display: block; }
+    @media (max-width: 700px) { #songBox { width: 140px; } #songFrame { width: 140px; height: 79px; } }
     /* 跟唱字幕 */
     #lyricBar {
       position: fixed;
@@ -466,6 +476,7 @@
       </div>
     </div>
 
+    <div id="songBox"><div class="cap">🎵 原曲：中國人能飛 邊飛邊發MJ</div><div id="songFrame"></div></div>
     <div id="lyricBar">
       <div id="lyricLine">中國人能飛，邊飛邊發 MJ</div>
       <div id="stickerRow"></div>
@@ -1255,9 +1266,13 @@
         if (game.overclockTimer <= 0) game.overclockTimer = 0;
       }
 
-      // 跟唱字幕：每 3 秒換一句，8 句一輪
-      game.lyricTimer += dt;
-      if (game.lyricTimer >= 3) {
+      // 跟唱字幕：原曲在播就跟著歌的秒數走；沒播才每 3 秒換一句
+      const sIdx = songLyricIdx();
+      if (sIdx >= 0) {
+        if (sIdx !== game.lyricIdx && game.lyricTimer >= 0.5) { game.lyricIdx = sIdx; game.lyricTimer = 0; showLyric(sIdx); }
+        game.lyricTimer += dt;
+      } else game.lyricTimer += dt;
+      if (sIdx < 0 && game.lyricTimer >= 3) {
         game.lyricTimer = 0;
         game.lyricIdx = (game.lyricIdx + 1) % LYRICS.length;
         showLyric(game.lyricIdx);
@@ -1980,10 +1995,60 @@
       overclockTag.style.display = game.overclockTimer > 0 ? 'inline-block' : 'none';
     }
 
+    // =========================================
+    // 原曲背景音樂：YouTube 官方嵌入（音檔不放進本網頁）
+    // =========================================
+    const SONG_ID = 'iP3ebZzO04E';
+    const SONG_START = 1.0;   // 第一句開始的秒數
+    const SONG_LINE = 3.03;   // 每句長度（秒），8 句一輪、全曲 3 輪
+    const song = { player: null, ready: false, failed: false };
+    window.onYouTubeIframeAPIReady = function () {
+      try {
+        song.player = new YT.Player('songFrame', {
+          width: '100%', height: '100%', videoId: SONG_ID,
+          playerVars: { playsinline: 1, controls: 1, rel: 0, modestbranding: 1, loop: 1, playlist: SONG_ID },
+          events: {
+            onReady: () => { song.ready = true; if (gameState === STATE.PLAYING && sound.musicOn) songPlay(true); },
+            onError: () => { song.failed = true; if (gameState === STATE.PLAYING) sound.startBgm(); },
+            onStateChange: (e) => { if (e.data === 0 && gameState === STATE.PLAYING && sound.musicOn) songPlay(true); }
+          }
+        });
+      } catch (e) { song.failed = true; }
+    };
+    (function () {
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.onerror = () => { song.failed = true; };
+      document.head.appendChild(tag);
+    })();
+    window.__mjDebug = () => ({ song, game, startGame, getState: () => gameState });
+    function songUsable() { return song.ready && !song.failed && song.player && song.player.playVideo; }
+    function songPlaying() {
+      try { return songUsable() && song.player.getPlayerState() === 1; } catch (e) { return false; }
+    }
+    function songPlay(fromStart) {
+      if (!songUsable()) return false;
+      try {
+        song.player.unMute(); song.player.setVolume(80);
+        if (fromStart) song.player.seekTo(0, true);
+        song.player.playVideo();
+        return true;
+      } catch (e) { return false; }
+    }
+    function songPause() { try { if (songUsable()) song.player.pauseVideo(); } catch (e) {} }
+    // 依原曲秒數算出現在唱到第幾句（-1＝還在前奏或沒在播）
+    function songLyricIdx() {
+      if (!songPlaying()) return -1;
+      const t = song.player.getCurrentTime();
+      if (t < SONG_START) return 0;
+      return Math.floor((t - SONG_START) / SONG_LINE) % LYRICS.length;
+    }
+
     function startGame() {
       sound.init();
-      sound.startBgm();
       resetGame();
+      // 有原曲就放原曲，載不到（例如離線）才用內建電音
+      if (!(sound.musicOn && songPlay(true))) { if (song.failed || !window.YT) sound.startBgm(); }
       gameState = STATE.PLAYING;
       titleOverlay.classList.add('hidden');
       gameOverOverlay.classList.add('hidden');
@@ -1993,6 +2058,7 @@
 
     function endGame() {
       gameState = STATE.GAMEOVER;
+      songPause();
       hudEl.style.display = 'none';
       gameOverOverlay.classList.remove('hidden');
 
@@ -2071,6 +2137,7 @@
     musicToggle.addEventListener('click', (e) => {
       e.stopPropagation();
       sound.musicOn = !sound.musicOn;
+      if (gameState === STATE.PLAYING && songUsable()) { if (sound.musicOn) songPlay(false); else songPause(); }
       musicToggle.textContent = sound.musicOn ? '🎵 音樂：開' : '🔇 音樂：關';
       musicToggle.classList.toggle('off', !sound.musicOn);
     });
