@@ -1,0 +1,2087 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>中國人能飛：邊飛邊發MJ</title>
+  <style>
+    /* =========================================
+       全域樣式與華流賽博霓虹主題
+       ========================================= */
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d0221;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+      color: #fff;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* =========================================
+       HUD 頂部資訊列
+       ========================================= */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 10;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 12px 16px;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .hud-left {
+      background: rgba(15, 5, 38, 0.72);
+      border: 2px solid rgba(0, 245, 212, 0.6);
+      border-radius: 16px;
+      padding: 10px 14px;
+      box-shadow: 0 0 18px rgba(0, 245, 212, 0.25);
+      backdrop-filter: blur(6px);
+      min-width: 170px;
+    }
+
+    .hearts-row {
+      font-size: 22px;
+      letter-spacing: 3px;
+      margin-bottom: 4px;
+      filter: drop-shadow(0 0 6px #ff2a85);
+    }
+
+    .stat-line {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.45;
+      color: #e0f7ff;
+    }
+
+    .stat-val {
+      color: #ffea00;
+      font-size: 15px;
+      text-shadow: 0 0 8px rgba(255, 234, 0, 0.7);
+    }
+
+    .zone-badge {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: linear-gradient(90deg, #ff007f, #7b2cbf);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(255, 0, 127, 0.6);
+    }
+
+    /* 中央 Fever 能量條 */
+    .hud-center {
+      flex: 1;
+      max-width: 340px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 2px;
+    }
+
+    .fever-label {
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      margin-bottom: 5px;
+      color: #ffea00;
+      text-shadow: 0 0 10px #ff007f, 0 0 20px #ffea00;
+      text-align: center;
+    }
+
+    .fever-bar-wrap {
+      width: 100%;
+      height: 18px;
+      background: rgba(10, 0, 25, 0.8);
+      border: 2px solid #ff007f;
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: 0 0 14px rgba(255, 0, 127, 0.5);
+      position: relative;
+    }
+
+    .fever-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00f5d4, #ffea00, #ff007f);
+      border-radius: 999px;
+      transition: width 0.12s ease-out;
+    }
+
+    .fever-active .fever-bar-wrap {
+      border-color: #ffea00;
+      box-shadow: 0 0 22px #ffea00, 0 0 36px #ff007f;
+      animation: pulseGlow 0.35s infinite alternate;
+    }
+
+    .overclock-tag {
+      margin-top: 6px;
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      background: linear-gradient(90deg, #00f5d4, #00bbf9);
+      color: #09001a;
+      box-shadow: 0 0 14px #00f5d4;
+      display: none;
+    }
+
+    /* 右上角控制開關 */
+    .hud-right {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+      align-items: flex-end;
+    }
+
+    .toggle-btn {
+      background: rgba(15, 5, 38, 0.82);
+      border: 2px solid rgba(255, 0, 127, 0.7);
+      color: #fff;
+      border-radius: 12px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.1s, background 0.2s, border-color 0.2s;
+      box-shadow: 0 0 12px rgba(255, 0, 127, 0.3);
+    }
+
+    .toggle-btn:active {
+      transform: scale(0.94);
+    }
+
+    .toggle-btn.off {
+      opacity: 0.55;
+      border-color: #666;
+      box-shadow: none;
+    }
+
+    .toggle-btn.auto-on {
+      background: linear-gradient(90deg, #00f5d4, #00bbf9);
+      color: #0b001f;
+      border-color: #fff;
+      box-shadow: 0 0 16px #00f5d4;
+    }
+
+    /* 右下角超大發 MJ 按鈕 */
+    #mjBtn {
+      position: fixed;
+      right: 22px;
+      bottom: 24px;
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      border: 4px solid #ffea00;
+      background: radial-gradient(circle at 30% 30%, #ff4da6, #b5179e 60%, #480ca8);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1.15;
+      cursor: pointer;
+      pointer-events: auto;
+      box-shadow: 0 0 24px #ff007f, 0 0 42px rgba(255, 234, 0, 0.5), inset 0 0 16px rgba(255, 255, 255, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s;
+      z-index: 15;
+    }
+
+    #mjBtn span.sub {
+      font-size: 11px;
+      color: #ffea00;
+      margin-top: 2px;
+    }
+
+    #mjBtn:active, #mjBtn.pressed {
+      transform: scale(0.88);
+      box-shadow: 0 0 34px #ffea00, 0 0 55px #ff007f;
+    }
+
+    /* 左下角觸控飛行提示 */
+    /* 跟唱字幕 */
+    #lyricBar {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      max-width: 62vw;
+      text-align: center;
+      pointer-events: none;
+    }
+    #lyricLine {
+      display: inline-block;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(15, 5, 38, 0.78);
+      border: 2px solid #ffea00;
+      font-size: 20px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 10px #ff007f;
+      box-shadow: 0 0 16px rgba(255, 234, 0, 0.35);
+      transition: transform 0.12s;
+    }
+    #lyricLine.pop { transform: scale(1.12); }
+    #lyricLine .hl { color: #ffea00; }
+    #stickerRow {
+      margin-top: 6px;
+      font-size: 20px;
+      letter-spacing: 4px;
+    }
+    #stickerRow span { opacity: 0.22; filter: grayscale(1); transition: all 0.2s; }
+    #stickerRow span.got { opacity: 1; filter: none; text-shadow: 0 0 10px #ffea00; }
+    .sticker-label { font-size: 11px; color: #e0f7ff; letter-spacing: 1px; }
+
+    .fly-hint {
+      position: fixed;
+      left: 18px;
+      bottom: 22px;
+      background: rgba(15, 5, 38, 0.55);
+      border: 1px dashed rgba(0, 245, 212, 0.55);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.8);
+      pointer-events: none;
+    }
+
+    /* =========================================
+       覆蓋層：標題畫面 & 結算畫面
+       ========================================= */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 30;
+      background: radial-gradient(circle at center, rgba(25, 5, 55, 0.52), rgba(8, 1, 20, 0.84));
+      backdrop-filter: blur(4px);
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: linear-gradient(155deg, rgba(28, 7, 68, 0.94), rgba(14, 3, 36, 0.96));
+      border: 3px solid #00f5d4;
+      border-radius: 26px;
+      padding: 26px 24px;
+      text-align: center;
+      box-shadow: 0 0 36px rgba(0, 245, 212, 0.35), 0 0 60px rgba(255, 0, 127, 0.25);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .title-badge {
+      display: inline-block;
+      background: linear-gradient(90deg, #ff007f, #ffea00);
+      color: #120024;
+      font-weight: 900;
+      font-size: 12px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+
+    .game-title {
+      margin: 0;
+      font-size: clamp(28px, 6vw, 42px);
+      font-weight: 900;
+      line-height: 1.15;
+      background: linear-gradient(180deg, #ffffff 10%, #ffea00 55%, #ff007f 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 14px rgba(255, 0, 127, 0.7));
+    }
+
+    .game-subtitle {
+      margin: 6px 0 16px;
+      font-size: clamp(16px, 3.6vw, 22px);
+      font-weight: 900;
+      color: #00f5d4;
+      text-shadow: 0 0 12px rgba(0, 245, 212, 0.8);
+      letter-spacing: 2px;
+    }
+
+    .controls-box {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin: 14px 0 20px;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #e9e4ff;
+    }
+
+    .controls-box b {
+      color: #ffea00;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 15px 24px;
+      border: none;
+      border-radius: 18px;
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #100024;
+      background: linear-gradient(90deg, #00f5d4, #ffea00, #ff007f);
+      background-size: 200% auto;
+      cursor: pointer;
+      box-shadow: 0 0 25px rgba(255, 234, 0, 0.55);
+      transition: transform 0.12s, background-position 0.3s;
+    }
+
+    .primary-btn:hover {
+      background-position: right center;
+      transform: translateY(-2px);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 結算統計格 */
+    .rank-title {
+      font-size: clamp(22px, 5vw, 30px);
+      font-weight: 900;
+      color: #ffea00;
+      text-shadow: 0 0 16px #ff007f;
+      margin: 8px 0 14px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    .stat-card .label {
+      font-size: 12px;
+      color: #b8c0ff;
+    }
+
+    .stat-card .value {
+      font-size: 22px;
+      font-weight: 900;
+      color: #00f5d4;
+      margin-top: 2px;
+    }
+
+    @keyframes pulseGlow {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+
+    @media (max-width: 600px) {
+      .hud-top { padding: 8px 10px; }
+      .hud-left { min-width: 132px; padding: 7px 10px; }
+      .hearts-row { font-size: 18px; }
+      .stat-line { font-size: 11px; }
+      .stat-val { font-size: 13px; }
+      #mjBtn { width: 92px; height: 92px; right: 14px; bottom: 18px; font-size: 17px; }
+      .fly-hint { left: 10px; bottom: 16px; font-size: 11px; padding: 6px 9px; }
+      #lyricBar { bottom: 120px; max-width: 92vw; }
+      #lyricLine { font-size: 15px; padding: 6px 12px; }
+      #stickerRow { font-size: 16px; letter-spacing: 2px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- 遊戲中 HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="hearts-row" id="heartsDisplay">❤️❤️❤️</div>
+        <div class="stat-line">分數：<span class="stat-val" id="scoreDisplay">0</span></div>
+        <div class="stat-line">最高：<span class="stat-val" id="highScoreDisplay">0</span></div>
+        <div class="stat-line">里程：<span class="stat-val" id="distDisplay">0</span> m</div>
+        <div class="zone-badge" id="zoneDisplay">低空起飛</div>
+      </div>
+
+      <div class="hud-center" id="feverHudWrap">
+        <div class="fever-label" id="feverLabel">大展鴻圖 FEVER 能量</div>
+        <div class="fever-bar-wrap">
+          <div class="fever-bar-fill" id="feverBarFill"></div>
+        </div>
+        <div class="overclock-tag" id="overclockTag">🤖 AI 算力超頻 3向狂發MJ！</div>
+      </div>
+
+      <div class="hud-right">
+        <button class="toggle-btn" id="musicToggle">🎵 音樂：開</button>
+        <button class="toggle-btn" id="voiceToggle">🗣️ 語音：開</button>
+        <button class="toggle-btn" id="autoMjToggle">⚡ 自動MJ：關</button>
+      </div>
+    </div>
+
+    <div id="lyricBar">
+      <div id="lyricLine">中國人能飛，邊飛邊發 MJ</div>
+      <div id="stickerRow"></div>
+      <div class="sticker-label">集滿 8 張歌詞貼紙＝整首歌唱完！</div>
+    </div>
+    <div class="fly-hint">⬆️ 按住左半螢幕 / 空白鍵 向上噴射</div>
+    <button id="mjBtn">發 MJ！<span class="sub">[J / Z / Enter]</span></button>
+  </div>
+
+  <!-- 標題畫面 -->
+  <div class="overlay" id="titleOverlay">
+    <div class="card">
+      <div class="title-badge">2026 抽象華流賽博街機</div>
+      <h1 class="game-title">中國人能飛</h1>
+      <div class="game-subtitle">邊飛邊發 MJ 🎩🕺🚀</div>
+      <div class="controls-box">
+        <div>🚀 <b>飛行控制：</b>按住 <b>左鍵 / 左半螢幕 / 空白鍵 / ↑</b> 向上噴射，放開緩緩滑翔。</div>
+        <div>💥 <b>發射 MJ：</b>狂點右下 <b>「發 MJ！」</b> 或按 <b>J / Z / X / Enter</b> 擊碎抽象障礙！</div>
+        <div>🍜 <b>魔性道具：</b>吃牛肉麵回血、AI 芯片開啟三向狂發、黃金禮帽觸發 <b>大展鴻圖 FEVER</b>！</div>
+        <div>🥛 <b>歌裡的東西都會飛來：</b>牛奶＝防護罩、好茶＝慢動作、武術師傅＝功夫無敵；打爆鼻屎奶奶會笑、打爆白菜白菜會笑！</div>
+        <div>🎤 <b>歌詞貼紙：</b>下方字幕跟著歌跑，做到歌詞裡的事就得到貼紙，<b>集滿 8 張</b>整首歌唱完、大加分！</div>
+      </div>
+      <button class="primary-btn" id="startBtn">🚀 開始起飛！</button>
+    </div>
+  </div>
+
+  <!-- 結算畫面 -->
+  <div class="overlay hidden" id="gameOverOverlay">
+    <div class="card">
+      <div class="title-badge">飛行結算報告</div>
+      <h2 class="game-title" style="font-size: 30px;">起飛結束！</h2>
+      <div class="rank-title" id="rankTitle">大展鴻圖飛人</div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="label">總分</div>
+          <div class="value" id="finalScore">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">飛行里程</div>
+          <div class="value" id="finalDist">0 m</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">發射 MJ 次數</div>
+          <div class="value" id="finalMjCount">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">最高 Combo</div>
+          <div class="value" id="finalMaxCombo">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">歌詞貼紙</div>
+          <div class="value" id="finalStickers">0 / 8</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">整首唱完</div>
+          <div class="value" id="finalSongs">0 次</div>
+        </div>
+      </div>
+      <button class="primary-btn" id="restartBtn">🔥 再飛一次！</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 《中國人能飛：邊飛邊發MJ》核心引擎
+     * 純原生 HTML5 Canvas 2D + Web Audio API + SpeechSynthesis API
+     * =========================================================================
+     */
+
+    // =========================================
+    // 1. DOM 參考與全域狀態
+    // =========================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const hudEl = document.getElementById('hud');
+    const titleOverlay = document.getElementById('titleOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const mjBtn = document.getElementById('mjBtn');
+
+    const heartsDisplay = document.getElementById('heartsDisplay');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const highScoreDisplay = document.getElementById('highScoreDisplay');
+    const distDisplay = document.getElementById('distDisplay');
+    const zoneDisplay = document.getElementById('zoneDisplay');
+    const feverHudWrap = document.getElementById('feverHudWrap');
+    const feverLabel = document.getElementById('feverLabel');
+    const feverBarFill = document.getElementById('feverBarFill');
+    const overclockTag = document.getElementById('overclockTag');
+
+    const musicToggle = document.getElementById('musicToggle');
+    const voiceToggle = document.getElementById('voiceToggle');
+    const autoMjToggle = document.getElementById('autoMjToggle');
+
+    const finalScoreEl = document.getElementById('finalScore');
+    const finalDistEl = document.getElementById('finalDist');
+    const finalMjCountEl = document.getElementById('finalMjCount');
+    const finalMaxComboEl = document.getElementById('finalMaxCombo');
+    const rankTitleEl = document.getElementById('rankTitle');
+
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvas() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // 遊戲狀態枚舉
+    const STATE = { TITLE: 0, PLAYING: 1, GAMEOVER: 2 };
+    let gameState = STATE.TITLE;
+
+    // 持久化最高分
+    let highScore = 0;
+    try {
+      highScore = parseInt(localStorage.getItem('ccf_mj_highscore') || '0', 10) || 0;
+    } catch (e) {
+      highScore = 0;
+    }
+    highScoreDisplay.textContent = highScore;
+
+    // 玩家輸入狀態
+    const input = {
+      flyKey: false,
+      flyPointer: false,
+      shootHeld: false,
+      autoMj: false
+    };
+
+    // =========================================
+    // 2. Web Audio API 合成器（洗腦電音 BGM + 街機音效）
+    // =========================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.musicOn = true;
+        this.voiceOn = true;
+        this.isPlayingBgm = false;
+        this.bgmTimer = null;
+        this.step = 0;
+        this.lastSpeechTime = 0;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      // 魔性中文語音播報（附防洗版冷卻）
+      speak(text, force = false) {
+        if (!this.voiceOn || !('speechSynthesis' in window)) return;
+        const now = performance.now();
+        if (!force && now - this.lastSpeechTime < 2800) return;
+        this.lastSpeechTime = now;
+
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'zh-TW';
+          utter.rate = 1.25;
+          utter.pitch = 1.15;
+          utter.volume = 0.9;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          // 忽略瀏覽器語音限制錯誤
+        }
+      }
+
+      // 啟動洗腦歐陸舞曲電音循環
+      startBgm() {
+        this.init();
+        if (this.isPlayingBgm) return;
+        this.isPlayingBgm = true;
+        this.step = 0;
+        this.scheduleNextStep();
+      }
+
+      stopBgm() {
+        this.isPlayingBgm = false;
+        if (this.bgmTimer) {
+          clearTimeout(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+
+      scheduleNextStep() {
+        if (!this.isPlayingBgm) return;
+        const isFever = game.feverTimer > 0 && gameState === STATE.PLAYING;
+        // BPM：平時 142，Fever 模式飆升至 172！
+        const stepMs = isFever ? 87 : 105;
+
+        if (this.musicOn && this.ctx && gameState === STATE.PLAYING) {
+          this.playBgmStep(this.step, isFever);
+        }
+        this.step = (this.step + 1) % 32;
+        this.bgmTimer = setTimeout(() => this.scheduleNextStep(), stepMs);
+      }
+
+      playBgmStep(step, isFever) {
+        const now = this.ctx.currentTime;
+        const transpose = isFever ? 1.1892 : 1.0; // Fever 升 3 個半音
+
+        // 1) 四拍大鼓 Kick (每 4 步)
+        if (step % 4 === 0) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.09);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        }
+
+        // 2) 反拍 Hi-Hat
+        if (step % 4 === 2) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(isFever ? 1400 : 1100, now);
+          gain.gain.setValueAtTime(0.035, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.04);
+        }
+
+        // 3) 動感八分音符貝斯線 (Eurodance Offbeat Bass)
+        const bassRoots = [110, 110, 87.31, 87.31, 98, 98, 130.81, 123.47];
+        const bassFreq = bassRoots[Math.floor(step / 4) % bassRoots.length] * transpose;
+        if (step % 2 === 1) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(bassFreq, now);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.095);
+        }
+
+        // 4) 洗腦主旋律 Lead (類似熱血夏日電音節奏)
+        const melody = [
+          440, 0, 523.25, 587.33, 659.25, 0, 587.33, 523.25,
+          440, 0, 392.00, 440, 523.25, 0, 440, 0,
+          349.23, 0, 440, 523.25, 587.33, 0, 523.25, 440,
+          392.00, 440, 523.25, 587.33, 659.25, 0, 783.99, 0
+        ];
+        const note = melody[step];
+        if (note > 0) {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = isFever ? 'square' : 'triangle';
+          osc.frequency.setValueAtTime(note * transpose, now);
+          gain.gain.setValueAtTime(0.085, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        }
+      }
+
+      // 發射 MJ 音效
+      sfxShoot() {
+        if (!this.musicOn || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(680, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.09);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      // 擊碎障礙物爆裂音效
+      sfxHit() {
+        if (!this.musicOn || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.06);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.085);
+      }
+
+      // 吃到道具升調音效
+      sfxPowerup() {
+        if (!this.musicOn || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const t = now + idx * 0.055;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.14, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.13);
+        });
+      }
+
+      // 受傷音效
+      sfxHurt() {
+        if (!this.musicOn || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.linearRampToValueAtTime(65, now + 0.25);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.27);
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // =========================================
+    // 3. 遊戲資料與迷因素材庫
+    // =========================================
+    const BG_MEMES = [
+      'I CAN FLY!', '大展鴻圖', '咕咕嘎嘎', '邊飛邊發MJ',
+      '忘情牛肉麵', '算力啟動', '中國人能飛', '媽媽找牛奶',
+      '鼻屎弄得奶奶笑', '白菜給我笑', '來杯好茶咬一咬', '師傅叫我練功夫',
+      '大狗汪汪叫', 'MJ MJ MJ'
+    ];
+
+    // 跟唱字幕：一句 3 秒、8 句一輪（照原曲的洗腦結構）
+    // key 對應下面的歌詞貼紙
+    const LYRICS = [
+      { text: '中國人能飛，邊飛邊發 MJ', hl: '發 MJ', key: 'mj' },
+      { text: '忘情牛肉麵，吃了才會對', hl: '牛肉麵', key: 'noodle' },
+      { text: '大狗被我叫，汪汪跑不掉', hl: '大狗', key: 'dog' },
+      { text: '喝杯鮮牛奶，媽媽找牛奶', hl: '牛奶', key: 'milk' },
+      { text: '鼻屎飛過來，弄得奶奶笑', hl: '鼻屎', key: 'booger' },
+      { text: '白菜給我笑，白菜笑一笑', hl: '白菜', key: 'cabbage' },
+      { text: '來杯好茶，咬一咬', hl: '好茶', key: 'tea' },
+      { text: '學過武術，師傅叫我練功夫', hl: '師傅', key: 'master' }
+    ];
+    const STICKERS = [
+      { key: 'mj', icon: '🕺', how: '發 MJ 30 發' },
+      { key: 'noodle', icon: '🍜', how: '吃到牛肉麵' },
+      { key: 'dog', icon: '🐕', how: '打爆大狗' },
+      { key: 'milk', icon: '🥛', how: '喝到牛奶' },
+      { key: 'booger', icon: '👃', how: '打爆鼻屎' },
+      { key: 'cabbage', icon: '🥬', how: '打爆白菜' },
+      { key: 'tea', icon: '🍵', how: '喝到好茶' },
+      { key: 'master', icon: '🥋', how: '遇到武術師傅' }
+    ];
+    const lyricLineEl = document.getElementById('lyricLine');
+    const stickerRowEl = document.getElementById('stickerRow');
+    stickerRowEl.innerHTML = STICKERS.map(st => `<span id="st_${st.key}" title="${st.how}">${st.icon}</span>`).join('');
+
+    const MJ_PROJECTILES = [
+      { kind: 'text', label: 'MJ', color: '#ffea00' },
+      { kind: 'emoji', label: '🎩', color: '#00f5d4' },
+      { kind: 'emoji', label: '🕺', color: '#ff007f' },
+      { kind: 'emoji', label: '😎', color: '#ffea00' },
+      { kind: 'emoji', label: '🚀', color: '#00bbf9' }
+    ];
+
+    const COMBO_PRAISES = [
+      '太抽象啦！', '邊飛邊發MJ！', '大展鴻圖！', '算力拉滿！', '物理已失效！',
+      '奶奶笑翻了！', '白菜也在笑！', '師傅說讚！'
+    ];
+
+    // 核心遊戲物件
+    const game = {
+      time: 0,
+      score: 0,
+      distance: 0,
+      hp: 3,
+      maxHp: 3,
+      combo: 0,
+      maxCombo: 0,
+      comboTimer: 0,
+      mjFiredCount: 0,
+      feverEnergy: 0,      // 0 ~ 100
+      feverTimer: 0,       // > 0 代表進入大展鴻圖 Fever 模式
+      overclockTimer: 0,   // > 0 代表 AI 算力超頻
+      shield: 0,           // 牛奶防護罩層數
+      slowTimer: 0,        // 好茶慢動作
+      kungfuTimer: 0,      // 武術師傅功夫無敵
+      lyricTimer: 0,
+      lyricIdx: 0,
+      stickers: {},
+      songsDone: 0,
+      totalStickers: 0,
+      shakeTimer: 0,
+      shakeIntensity: 0,
+      shootCooldown: 0,
+      obstacleTimer: 0,
+      powerupTimer: 3.5,
+      danmakuTimer: 0.8,
+      speed: 280,
+
+      player: {
+        x: 130,
+        y: 300,
+        vy: 0,
+        radius: 26,
+        invulnTimer: 0,
+        tilt: 0
+      },
+
+      bullets: [],
+      obstacles: [],
+      powerups: [],
+      particles: [],
+      floatTexts: [],
+      danmakus: [],
+      buildings: [],
+      clouds: [],
+      stars: []
+    };
+
+    // 初始化背景遠景（中式飛簷高樓、牌樓、雲層、星星）
+    function initBackground() {
+      game.stars = [];
+      for (let i = 0; i < 60; i++) {
+        game.stars.push({
+          x: Math.random() * W,
+          y: Math.random() * H * 0.75,
+          r: Math.random() * 2 + 0.6,
+          twinkle: Math.random() * Math.PI * 2
+        });
+      }
+
+      game.clouds = [];
+      for (let i = 0; i < 8; i++) {
+        game.clouds.push({
+          x: Math.random() * W,
+          y: 60 + Math.random() * (H * 0.55),
+          w: 90 + Math.random() * 110,
+          speed: 25 + Math.random() * 35
+        });
+      }
+
+      game.buildings = [];
+      let bx = 0;
+      while (bx < W + 240) {
+        const isArch = Math.random() < 0.25;
+        const w = isArch ? 120 : 70 + Math.random() * 70;
+        const h = isArch ? 130 + Math.random() * 60 : 120 + Math.random() * 200;
+        game.buildings.push({
+          x: bx,
+          w,
+          h,
+          isArch,
+          neonColor: ['#00f5d4', '#ff007f', '#ffea00', '#9b5de5'][Math.floor(Math.random() * 4)]
+        });
+        bx += w + 18 + Math.random() * 35;
+      }
+    }
+
+    // 重置遊戲狀態
+    function resetGame() {
+      game.score = 0;
+      game.distance = 0;
+      game.hp = 3;
+      game.combo = 0;
+      game.maxCombo = 0;
+      game.comboTimer = 0;
+      game.mjFiredCount = 0;
+      game.feverEnergy = 0;
+      game.feverTimer = 0;
+      game.overclockTimer = 0;
+      game.shield = 0;
+      game.slowTimer = 0;
+      game.kungfuTimer = 0;
+      game.lyricTimer = 0;
+      game.lyricIdx = 0;
+      game.stickers = {};
+      game.songsDone = 0;
+      game.totalStickers = 0;
+      refreshStickers();
+      showLyric(0);
+      game.shakeTimer = 0;
+      game.shootCooldown = 0;
+      game.obstacleTimer = 1.0;
+      game.powerupTimer = 4.5;
+      game.speed = 290;
+
+      game.player.x = Math.min(140, W * 0.22);
+      game.player.y = H * 0.45;
+      game.player.vy = 0;
+      game.player.invulnTimer = 0;
+      game.player.tilt = 0;
+
+      game.bullets = [];
+      game.obstacles = [];
+      game.powerups = [];
+      game.particles = [];
+      game.floatTexts = [];
+      game.danmakus = [];
+
+      updateHud();
+    }
+
+    // =========================================
+    // 4. 遊戲動作邏輯（發射 MJ、生成障礙、道具、Fever）
+    // =========================================
+    function fireMJ() {
+      if (gameState !== STATE.PLAYING || game.shootCooldown > 0) return;
+
+      const isOverclock = game.overclockTimer > 0;
+      const isFever = game.feverTimer > 0;
+      game.shootCooldown = isOverclock ? 0.11 : (isFever ? 0.13 : 0.18);
+      game.mjFiredCount++;
+      if (game.mjFiredCount % 30 === 0) earnSticker('mj', game.player.x, game.player.y);
+
+      const angles = isOverclock ? [-0.22, 0, 0.22] : [0];
+      angles.forEach((ang) => {
+        const pick = game.kungfuTimer > 0
+          ? { kind: 'emoji', label: '👊', color: '#ffea00' }
+          : MJ_PROJECTILES[Math.floor(Math.random() * MJ_PROJECTILES.length)];
+        const speed = 780;
+        game.bullets.push({
+          x: game.player.x + 30,
+          y: game.player.y,
+          vx: Math.cos(ang) * speed,
+          vy: Math.sin(ang) * speed,
+          radius: 22,
+          kind: pick.kind,
+          label: pick.label,
+          color: pick.color,
+          rot: 0
+        });
+      });
+
+      sound.sfxShoot();
+      spawnParticles(game.player.x + 28, game.player.y, '#ffea00', 5);
+    }
+
+    function triggerFever() {
+      game.feverTimer = 7.0;
+      game.feverEnergy = 100;
+      game.shakeTimer = 0.4;
+      game.shakeIntensity = 12;
+      sound.sfxPowerup();
+      sound.speak('大展鴻圖！邊飛邊發MJ！', true);
+      spawnFloatText(W * 0.5, H * 0.35, '🔥 FEVER TIME：大展鴻圖！🔥', '#ffea00', 34);
+      for (let i = 0; i < 36; i++) {
+        const cols = ['#ff007f', '#00f5d4', '#ffea00', '#ffffff'];
+        spawnParticles(game.player.x, game.player.y, cols[i % cols.length], 2);
+      }
+    }
+
+    function spawnObstacle() {
+      const types = ['cabbage', 'bird', 'homework', 'wifi', 'booger', 'booger', 'dog', 'dog'];
+      const type = types[Math.floor(Math.random() * types.length)];
+      const margin = 75;
+      const y = margin + Math.random() * (H - margin * 2);
+
+      let obs = {
+        type,
+        x: W + 60,
+        y,
+        baseY: y,
+        vx: -(game.speed + 60 + Math.random() * 90),
+        radius: 30,
+        hp: 1,
+        phase: Math.random() * Math.PI * 2,
+        rot: 0
+      };
+
+      if (type === 'bird') {
+        obs.vx -= 130; // 咕咕嘎嘎怪鳥衝得特別快
+        obs.radius = 28;
+      } else if (type === 'homework') {
+        obs.radius = 32;
+      } else if (type === 'wifi') {
+        obs.radius = 30;
+      } else if (type === 'booger') {
+        obs.radius = 24;
+      } else if (type === 'dog') {
+        obs.radius = 30;
+        obs.vx -= 40;
+      }
+      game.obstacles.push(obs);
+    }
+
+    function spawnPowerup() {
+      const rand = Math.random();
+      let type = 'noodle';
+      if (rand < 0.2) type = 'noodle';        // 忘情牛肉麵
+      else if (rand < 0.36) type = 'chip';    // AI 算力芯片
+      else if (rand < 0.5) type = 'hat';      // 黃金 MJ 禮帽
+      else if (rand < 0.67) type = 'milk';    // 媽媽找牛奶：防護罩
+      else if (rand < 0.84) type = 'tea';     // 來杯好茶咬一咬：慢動作
+      else type = 'master';                   // 武術師傅：功夫無敵
+
+      game.powerups.push({
+        type,
+        x: W + 50,
+        y: 90 + Math.random() * (H - 180),
+        vx: -(game.speed * 0.78),
+        radius: 26,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    function spawnDanmaku() {
+      const text = BG_MEMES[Math.floor(Math.random() * BG_MEMES.length)];
+      game.danmakus.push({
+        text,
+        x: W + 40,
+        y: 60 + Math.random() * (H - 140),
+        speed: 90 + Math.random() * 110,
+        size: 18 + Math.floor(Math.random() * 16),
+        color: ['#ffffff', '#00f5d4', '#ffea00', '#ff66b2'][Math.floor(Math.random() * 4)]
+      });
+    }
+
+    function spawnParticles(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 80 + Math.random() * 240;
+        game.particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: 3 + Math.random() * 5,
+          color,
+          life: 0.4 + Math.random() * 0.35,
+          maxLife: 0.75
+        });
+      }
+    }
+
+    function spawnFloatText(x, y, text, color = '#ffea00', size = 24) {
+      game.floatTexts.push({
+        x, y, text, color, size,
+        vy: -65,
+        life: 1.0,
+        maxLife: 1.0
+      });
+    }
+
+    // =========================================
+    // 4.5 歌詞字幕與貼紙
+    // =========================================
+    function showLyric(idx) {
+      const l = LYRICS[idx];
+      lyricLineEl.innerHTML = l.text.replace(l.hl, `<span class="hl">${l.hl}</span>`);
+      lyricLineEl.classList.add('pop');
+      setTimeout(() => lyricLineEl.classList.remove('pop'), 120);
+    }
+
+    function refreshStickers() {
+      STICKERS.forEach(st => {
+        const el = document.getElementById('st_' + st.key);
+        if (el) el.classList.toggle('got', !!game.stickers[st.key]);
+      });
+    }
+
+    function earnSticker(key, x, y) {
+      if (game.stickers[key]) return;
+      game.stickers[key] = true;
+      game.totalStickers++;
+      const st = STICKERS.find(s => s.key === key);
+      const lyric = LYRICS.find(l => l.key === key);
+      spawnFloatText(x, y - 40, `🎤 歌詞貼紙 ${st.icon}「${lyric.hl}」`, '#ff66b2', 22);
+      refreshStickers();
+      // 字幕跳到這句歌詞
+      game.lyricIdx = LYRICS.indexOf(lyric);
+      game.lyricTimer = 0;
+      showLyric(game.lyricIdx);
+
+      if (STICKERS.every(s => game.stickers[s.key])) {
+        game.songsDone++;
+        const bonus = 3000 * game.songsDone;
+        game.score += bonus;
+        spawnFloatText(W * 0.5, H * 0.32, `🎶 整首歌唱完！+${bonus}`, '#ffea00', 34);
+        sound.speak('整首唱完！中國人能飛！', true);
+        game.stickers = {};
+        setTimeout(refreshStickers, 900);
+        triggerFever();
+      }
+    }
+
+    // =========================================
+    // 5. 更新主迴圈 (Delta Time)
+    // =========================================
+    function update(dt) {
+      game.time += dt;
+
+      // 背景星星與雲層始終捲動
+      const bgSpeedMult = (gameState === STATE.PLAYING && game.feverTimer > 0) ? 2.4 : 1.0;
+
+      game.clouds.forEach((c) => {
+        c.x -= c.speed * bgSpeedMult * dt;
+        if (c.x + c.w < -40) {
+          c.x = W + 60;
+          c.y = 50 + Math.random() * (H * 0.55);
+        }
+      });
+
+      game.buildings.forEach((b) => {
+        b.x -= 85 * bgSpeedMult * dt;
+      });
+      if (game.buildings.length > 0 && game.buildings[0].x + game.buildings[0].w < -50) {
+        const first = game.buildings.shift();
+        const last = game.buildings[game.buildings.length - 1];
+        first.x = last.x + last.w + 18 + Math.random() * 35;
+        game.buildings.push(first);
+      }
+
+      // 背景迷因彈幕
+      game.danmakuTimer -= dt;
+      if (game.danmakuTimer <= 0) {
+        spawnDanmaku();
+        game.danmakuTimer = (game.feverTimer > 0) ? 0.55 : (1.5 + Math.random() * 1.4);
+      }
+      for (let i = game.danmakus.length - 1; i >= 0; i--) {
+        const d = game.danmakus[i];
+        d.x -= d.speed * bgSpeedMult * dt;
+        if (d.x < -300) game.danmakus.splice(i, 1);
+      }
+
+      // 標題畫面飛人自由上下漂浮
+      if (gameState !== STATE.PLAYING) {
+        game.player.x = Math.min(140, W * 0.22);
+        game.player.y = H * 0.48 + Math.sin(game.time * 3) * 24;
+        return;
+      }
+
+      // 遊戲進行中數值更新
+      const isFever = game.feverTimer > 0;
+      const scoreMult = isFever ? 3 : 1;
+
+      game.speed = Math.min(540, 290 + game.distance * 0.08);
+      game.distance += (game.speed * (isFever ? 1.6 : 1.0) * dt) / 14;
+      game.score += Math.floor(35 * scoreMult * dt);
+
+      if (game.shootCooldown > 0) game.shootCooldown -= dt;
+      if (game.player.invulnTimer > 0) game.player.invulnTimer -= dt;
+      if (game.shakeTimer > 0) game.shakeTimer -= dt;
+
+      if (game.overclockTimer > 0) {
+        game.overclockTimer -= dt;
+        if (game.overclockTimer <= 0) game.overclockTimer = 0;
+      }
+
+      // 跟唱字幕：每 3 秒換一句，8 句一輪
+      game.lyricTimer += dt;
+      if (game.lyricTimer >= 3) {
+        game.lyricTimer = 0;
+        game.lyricIdx = (game.lyricIdx + 1) % LYRICS.length;
+        showLyric(game.lyricIdx);
+        if (game.lyricIdx === 0) sound.speak('中國人能飛，邊飛邊發MJ');
+      }
+      if (game.slowTimer > 0) game.slowTimer = Math.max(0, game.slowTimer - dt);
+      if (game.kungfuTimer > 0) game.kungfuTimer = Math.max(0, game.kungfuTimer - dt);
+
+      if (game.feverTimer > 0) {
+        game.feverTimer -= dt;
+        game.feverEnergy = Math.max(0, (game.feverTimer / 7.0) * 100);
+        if (Math.random() < 0.45) {
+          const cols = ['#ff007f', '#00f5d4', '#ffea00'];
+          spawnParticles(game.player.x - 20, game.player.y + (Math.random() * 30 - 15), cols[Math.floor(Math.random() * 3)], 1);
+        }
+        if (game.feverTimer <= 0) {
+          game.feverTimer = 0;
+          game.feverEnergy = 0;
+        }
+      }
+
+      if (game.comboTimer > 0) {
+        game.comboTimer -= dt;
+        if (game.comboTimer <= 0) game.combo = 0;
+      }
+
+      // 玩家噴射飛行物理（滑順手感）
+      const thrusting = input.flyKey || input.flyPointer;
+      const gravity = 980;
+      const thrust = -1780;
+
+      if (thrusting) {
+        game.player.vy += thrust * dt;
+        if (Math.random() < 0.7) {
+          const flameCols = ['#ff007f', '#ffea00', '#00f5d4'];
+          spawnParticles(
+            game.player.x - 24,
+            game.player.y + 12,
+            flameCols[Math.floor(Math.random() * flameCols.length)],
+            1
+          );
+        }
+      } else {
+        game.player.vy += gravity * dt;
+      }
+
+      // 限制最大升降速度
+      game.player.vy = Math.max(-440, Math.min(420, game.player.vy));
+      game.player.y += game.player.vy * dt;
+
+      // 上下邊界緩衝
+      const topLimit = 48;
+      const botLimit = H - 52;
+      if (game.player.y < topLimit) {
+        game.player.y = topLimit;
+        game.player.vy = Math.max(0, game.player.vy);
+      } else if (game.player.y > botLimit) {
+        game.player.y = botLimit;
+        game.player.vy = Math.min(0, game.player.vy);
+      }
+      game.player.tilt = Math.max(-0.35, Math.min(0.35, game.player.vy * 0.0008));
+
+      // 自動連發 / 按住發射 / AI 超頻自動發射
+      if (input.shootHeld || input.autoMj || game.overclockTimer > 0 || game.kungfuTimer > 0) {
+        fireMJ();
+      }
+
+      // 生成障礙物與道具
+      game.obstacleTimer -= dt;
+      if (game.obstacleTimer <= 0) {
+        spawnObstacle();
+        const minInterval = isFever ? 0.32 : Math.max(0.45, 1.15 - game.distance * 0.0004);
+        game.obstacleTimer = minInterval + Math.random() * 0.45;
+      }
+
+      game.powerupTimer -= dt;
+      if (game.powerupTimer <= 0) {
+        spawnPowerup();
+        game.powerupTimer = 4.5 + Math.random() * 3.0;
+      }
+
+      // 更新子彈
+      for (let i = game.bullets.length - 1; i >= 0; i--) {
+        const b = game.bullets[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.rot += 8 * dt;
+        if (b.x > W + 80 || b.y < -80 || b.y > H + 80) {
+          game.bullets.splice(i, 1);
+        }
+      }
+
+      // 更新障礙物與碰撞檢測
+      for (let i = game.obstacles.length - 1; i >= 0; i--) {
+        const o = game.obstacles[i];
+        const slowMult = game.slowTimer > 0 ? 0.45 : 1.0;
+        o.x += o.vx * (isFever ? 1.3 : 1.0) * slowMult * dt;
+        o.phase += 4.2 * slowMult * dt;
+        if (o.type === 'dog') {
+          o.y = o.baseY - Math.abs(Math.sin(o.phase * 1.4)) * 60;
+        } else if (o.type === 'booger') {
+          o.rot += 3 * dt;
+          o.y = o.baseY + Math.sin(o.phase * 1.6) * 20;
+        }
+        if (o.type === 'cabbage') {
+          o.y = o.baseY + Math.sin(o.phase) * 48;
+        } else if (o.type === 'homework') {
+          o.rot += 5 * dt;
+        } else if (o.type === 'wifi') {
+          o.y = o.baseY + Math.cos(o.phase * 0.8) * 26;
+        }
+
+        if (o.x < -80) {
+          game.obstacles.splice(i, 1);
+          continue;
+        }
+
+        // 檢測 MJ 子彈擊中障礙物
+        let destroyed = false;
+        for (let j = game.bullets.length - 1; j >= 0; j--) {
+          const b = game.bullets[j];
+          const dx = b.x - o.x;
+          const dy = b.y - o.y;
+          if (dx * dx + dy * dy < (b.radius + o.radius) * (b.radius + o.radius)) {
+            game.bullets.splice(j, 1);
+            destroyed = true;
+            break;
+          }
+        }
+
+        if (destroyed) {
+          handleObstacleDestroyed(o, scoreMult);
+          game.obstacles.splice(i, 1);
+          continue;
+        }
+
+        // 檢測玩家碰撞障礙物
+        const pdx = game.player.x - o.x;
+        const pdy = game.player.y - o.y;
+        const hitDist = game.player.radius + o.radius - 6;
+        if (pdx * pdx + pdy * pdy < hitDist * hitDist) {
+          if (isFever || game.kungfuTimer > 0) {
+            // Fever / 功夫無敵直接撞飛！
+            if (game.kungfuTimer > 0) spawnFloatText(o.x, o.y - 26, '喝！', '#ffea00', 26);
+            handleObstacleDestroyed(o, scoreMult);
+            game.obstacles.splice(i, 1);
+          } else if (game.player.invulnTimer <= 0 && game.shield > 0) {
+            game.shield--;
+            game.player.invulnTimer = 1.0;
+            sound.sfxHit();
+            spawnParticles(game.player.x, game.player.y, '#ffffff', 22);
+            spawnFloatText(game.player.x, game.player.y - 30, '🥛 牛奶擋下來了！', '#ffffff', 22);
+            game.obstacles.splice(i, 1);
+          } else if (game.player.invulnTimer <= 0) {
+            game.hp--;
+            game.combo = 0;
+            game.player.invulnTimer = 1.6;
+            game.shakeTimer = 0.35;
+            game.shakeIntensity = 14;
+            sound.sfxHurt();
+            spawnParticles(game.player.x, game.player.y, '#ff0055', 20);
+            spawnFloatText(game.player.x, game.player.y - 30, '哎呀！扣血 -1 ❤️', '#ff4d6d', 22);
+            game.obstacles.splice(i, 1);
+
+            if (game.hp <= 0) {
+              endGame();
+              return;
+            }
+          }
+        }
+      }
+
+      // 更新道具與拾取檢測
+      for (let i = game.powerups.length - 1; i >= 0; i--) {
+        const p = game.powerups[i];
+        p.x += p.vx * dt;
+        p.phase += 4 * dt;
+        p.y += Math.sin(p.phase) * 40 * dt;
+
+        if (p.x < -60) {
+          game.powerups.splice(i, 1);
+          continue;
+        }
+
+        const dx = game.player.x - p.x;
+        const dy = game.player.y - p.y;
+        const r = game.player.radius + p.radius + 6;
+        if (dx * dx + dy * dy < r * r) {
+          sound.sfxPowerup();
+          spawnParticles(p.x, p.y, '#ffea00', 22);
+          if (p.type === 'noodle') {
+            game.shakeTimer = 0.25;
+            game.shakeIntensity = 10;
+            if (game.hp < game.maxHp) {
+              game.hp++;
+              spawnFloatText(p.x, p.y, '🍜 忘情牛肉麵！血量 +1 ❤️', '#00f5d4', 24);
+            } else {
+              game.score += 500 * scoreMult;
+              spawnFloatText(p.x, p.y, '🍜 滿血吃麵！+' + (500 * scoreMult), '#ffea00', 24);
+            }
+          } else if (p.type === 'chip') {
+            game.overclockTimer = 5.0;
+            spawnFloatText(p.x, p.y, '🤖 AI 算力超頻！三向狂發MJ！', '#00f5d4', 24);
+            sound.speak('算力啟動！');
+          } else if (p.type === 'hat') {
+            triggerFever();
+          } else if (p.type === 'milk') {
+            game.shield = Math.min(2, game.shield + 1);
+            spawnFloatText(p.x, p.y, '🥛 媽媽找牛奶！防護罩 +1', '#ffffff', 24);
+            sound.speak('媽媽找牛奶！');
+            earnSticker('milk', p.x, p.y);
+          } else if (p.type === 'tea') {
+            game.slowTimer = 4.0;
+            spawnFloatText(p.x, p.y, '🍵 來杯好茶咬一咬～慢動作！', '#b9fbc0', 24);
+            sound.speak('來杯好茶，咬一咬');
+            earnSticker('tea', p.x, p.y);
+          } else if (p.type === 'master') {
+            game.kungfuTimer = 4.0;
+            spawnFloatText(p.x, p.y, '🥋 師傅叫我練功夫！功夫無敵！', '#ffea00', 24);
+            sound.speak('師傅叫我練功夫！');
+            earnSticker('master', p.x, p.y);
+          }
+          if (p.type === 'noodle') earnSticker('noodle', p.x, p.y);
+          game.powerups.splice(i, 1);
+        }
+      }
+
+      // 更新粒子與漂浮文字
+      for (let i = game.particles.length - 1; i >= 0; i--) {
+        const pt = game.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) game.particles.splice(i, 1);
+      }
+
+      for (let i = game.floatTexts.length - 1; i >= 0; i--) {
+        const ft = game.floatTexts[i];
+        ft.y += ft.vy * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) game.floatTexts.splice(i, 1);
+      }
+
+      updateHud();
+    }
+
+    function handleObstacleDestroyed(obs, scoreMult) {
+      game.combo++;
+      if (game.combo > game.maxCombo) game.maxCombo = game.combo;
+      game.comboTimer = 2.6;
+
+      const pts = (100 + Math.min(game.combo, 20) * 15) * scoreMult;
+      game.score += pts;
+      sound.sfxHit();
+      spawnParticles(obs.x, obs.y, '#00f5d4', 16);
+      spawnFloatText(obs.x, obs.y, '+' + pts, '#ffea00', 20);
+      if (obs.type === 'booger') {
+        spawnFloatText(obs.x, obs.y - 30, '👵😂 奶奶笑了！', '#b9fbc0', 22);
+        earnSticker('booger', obs.x, obs.y);
+      } else if (obs.type === 'cabbage') {
+        spawnFloatText(obs.x, obs.y - 30, '🥬 白菜給我笑！', '#b9fbc0', 22);
+        earnSticker('cabbage', obs.x, obs.y);
+      } else if (obs.type === 'dog') {
+        spawnFloatText(obs.x, obs.y - 30, '🐕 汪！大狗跑掉了', '#ffd166', 22);
+        earnSticker('dog', obs.x, obs.y);
+      }
+
+      // 累積 Fever 能量
+      if (game.feverTimer <= 0) {
+        game.feverEnergy = Math.min(100, game.feverEnergy + 10);
+        if (game.feverEnergy >= 100) {
+          triggerFever();
+        }
+      }
+
+      // Combo 里程碑語音與稱讚
+      if (game.combo > 0 && game.combo % 10 === 0) {
+        const praise = COMBO_PRAISES[Math.floor(Math.random() * COMBO_PRAISES.length)];
+        spawnFloatText(W * 0.5, H * 0.28, `${game.combo} COMBO！${praise}`, '#ff007f', 30);
+        const lines = ['中國人能飛！', '邊飛邊發MJ！', '大展鴻圖！', '咕咕嘎嘎！', '鼻屎弄得奶奶笑！', '白菜給我笑！'];
+        sound.speak(lines[Math.floor(Math.random() * lines.length)]);
+      }
+    }
+
+    // =========================================
+    // 6. 繪製引擎 (Canvas 2D)
+    // =========================================
+    function draw() {
+      ctx.save();
+
+      // 螢幕震動偏移
+      if (game.shakeTimer > 0) {
+        const mag = game.shakeIntensity * (game.shakeTimer / 0.35);
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
+
+      const isFever = gameState === STATE.PLAYING && game.feverTimer > 0;
+
+      // 1) 夜空漸層背景（Fever 變迪斯可彩虹霓虹）
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      if (isFever) {
+        const hue = (game.time * 220) % 360;
+        bgGrad.addColorStop(0, `hsl(${hue}, 85%, 18%)`);
+        bgGrad.addColorStop(0.5, `hsl(${(hue + 90) % 360}, 90%, 22%)`);
+        bgGrad.addColorStop(1, `hsl(${(hue + 180) % 360}, 85%, 16%)`);
+      } else {
+        bgGrad.addColorStop(0, '#0d0221');
+        bgGrad.addColorStop(0.55, '#240046');
+        bgGrad.addColorStop(1, '#5a189a');
+      }
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2) 閃爍星空
+      game.stars.forEach((s) => {
+        const alpha = 0.4 + 0.6 * Math.sin(game.time * 3 + s.twinkle);
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 3) 霓虹雲層
+      game.clouds.forEach((c) => {
+        ctx.fillStyle = isFever ? 'rgba(255, 234, 0, 0.14)' : 'rgba(0, 245, 212, 0.08)';
+        ctx.beginPath();
+        ctx.roundRect(c.x, c.y, c.w, 26, 13);
+        ctx.fill();
+      });
+
+      // 4) 遠景中式飛簷高樓與霓虹牌樓
+      drawCityscape(isFever);
+      if (gameState === STATE.PLAYING && game.slowTimer > 0) {
+        ctx.fillStyle = 'rgba(120, 220, 160, 0.10)';
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // 5) 背景半透明網路迷因彈幕
+      ctx.save();
+      ctx.font = '900 22px "Noto Sans TC", sans-serif';
+      game.danmakus.forEach((d) => {
+        ctx.font = `900 ${d.size}px "Noto Sans TC", sans-serif`;
+        ctx.fillStyle = d.color;
+        ctx.globalAlpha = isFever ? 0.42 : 0.22;
+        ctx.fillText(d.text, d.x, d.y);
+      });
+      ctx.restore();
+
+      // 6) 道具繪製
+      game.powerups.forEach(drawPowerup);
+
+      // 7) 障礙物繪製
+      game.obstacles.forEach(drawObstacle);
+
+      // 8) MJ 彈幕投射物
+      game.bullets.forEach(drawBullet);
+
+      // 9) 主角飛人（戴墨鏡、紅披風、Fever 空中月球漫步）
+      drawPlayer(isFever);
+
+      // 10) 粒子特效
+      game.particles.forEach((pt) => {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+
+      // 11) 漂浮加分與稱讚文字
+      game.floatTexts.forEach((ft) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+        ctx.font = `900 ${ft.size}px "Noto Sans TC", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#09001a';
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+
+      // 12) 連擊動態大字
+      if (gameState === STATE.PLAYING && game.combo >= 2) {
+        const scale = 1 + Math.sin(game.time * 14) * 0.06;
+        ctx.save();
+        ctx.translate(W * 0.5, 118);
+        ctx.scale(scale, scale);
+        ctx.font = '900 32px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#14002b';
+        ctx.strokeText(`${game.combo} COMBO!`, 0, 0);
+        ctx.fillStyle = isFever ? '#ffea00' : '#00f5d4';
+        ctx.fillText(`${game.combo} COMBO!`, 0, 0);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function drawCityscape(isFever) {
+      game.buildings.forEach((b) => {
+        const topY = H - b.h;
+        ctx.fillStyle = 'rgba(12, 3, 30, 0.85)';
+        ctx.strokeStyle = isFever ? '#ffea00' : b.neonColor;
+        ctx.lineWidth = 2;
+
+        if (b.isArch) {
+          // 霓虹中式牌樓
+          ctx.fillRect(b.x + 14, topY + 28, 14, b.h - 28);
+          ctx.fillRect(b.x + b.w - 28, topY + 28, 14, b.h - 28);
+          ctx.fillRect(b.x, topY + 18, b.w, 16);
+          ctx.strokeRect(b.x, topY + 18, b.w, 16);
+          // 牌樓翹角飛簷
+          ctx.beginPath();
+          ctx.moveTo(b.x - 10, topY + 18);
+          ctx.quadraticCurveTo(b.x + b.w * 0.5, topY - 4, b.x + b.w + 10, topY + 18);
+          ctx.stroke();
+        } else {
+          // 中式飛簷賽博高樓
+          ctx.fillRect(b.x, topY, b.w, b.h);
+          ctx.strokeRect(b.x, topY, b.w, b.h);
+          // 樓頂飛簷
+          ctx.beginPath();
+          ctx.moveTo(b.x - 10, topY);
+          ctx.lineTo(b.x + b.w * 0.5, topY - 18);
+          ctx.lineTo(b.x + b.w + 10, topY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      });
+    }
+
+    function drawPlayer(isFever) {
+      const p = game.player;
+      // 受傷閃爍
+      if (p.invulnTimer > 0 && Math.floor(game.time * 16) % 2 === 0) return;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(isFever ? 0 : p.tilt);
+
+      // 牛奶防護罩
+      if (game.shield > 0 && gameState === STATE.PLAYING) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 38, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.fill();
+        ctx.lineWidth = game.shield * 2 + 1;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.stroke();
+      }
+      // 功夫無敵氣場
+      if (game.kungfuTimer > 0 && gameState === STATE.PLAYING) {
+        ctx.save();
+        ctx.rotate(game.time * 6);
+        ctx.font = '22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🥋', 40, 0);
+        ctx.fillText('👊', -40, 0);
+        ctx.restore();
+      }
+
+      // Fever 黃金無敵光環
+      if (isFever) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 44 + Math.sin(game.time * 20) * 4, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 234, 0, 0.22)';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#ffea00';
+        ctx.stroke();
+      }
+
+      // 飄逸紅色披風
+      const wave = Math.sin(game.time * 18) * 8;
+      ctx.fillStyle = '#ff0040';
+      ctx.beginPath();
+      ctx.moveTo(-4, -8);
+      ctx.quadraticCurveTo(-34, -14 + wave, -52, 4 + wave);
+      ctx.lineTo(-42, 18 + wave * 0.5);
+      ctx.quadraticCurveTo(-22, 8, -4, 6);
+      ctx.closePath();
+      ctx.fill();
+
+      if (isFever) {
+        // Fever 姿勢：空中月球漫步（直立滑行 + 禮帽）
+        ctx.fillStyle = '#111';
+        ctx.fillRect(-10, -4, 20, 26); // 帥氣西裝身體
+        // 雙腿月球漫步擺動
+        const legSwing = Math.sin(game.time * 22) * 10;
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-4, 20);
+        ctx.lineTo(-10 + legSwing, 36);
+        ctx.moveTo(4, 20);
+        ctx.lineTo(10 - legSwing, 36);
+        ctx.stroke();
+      } else {
+        // 超人平飛姿勢
+        ctx.fillStyle = '#00bbf9';
+        ctx.beginPath();
+        ctx.roundRect(-22, -8, 36, 18, 9);
+        ctx.fill();
+        // 伸直往前飛的手臂
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.roundRect(8, -10, 22, 8, 4);
+        ctx.fill();
+      }
+
+      // 頭部
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.arc(isFever ? 0 : 14, isFever ? -16 : -10, 13, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 酷炫像素墨鏡
+      const hx = isFever ? 0 : 14;
+      const hy = isFever ? -16 : -10;
+      ctx.fillStyle = '#09001a';
+      ctx.fillRect(hx - 2, hy - 5, 16, 6);
+      ctx.fillStyle = '#00f5d4';
+      ctx.fillRect(hx + 1, hy - 4, 4, 2);
+      ctx.fillRect(hx + 8, hy - 4, 4, 2);
+
+      // Fever 模式戴上閃亮 MJ 禮帽
+      if (isFever) {
+        ctx.fillStyle = '#111';
+        ctx.fillRect(hx - 16, hy - 14, 32, 4);
+        ctx.fillRect(hx - 10, hy - 26, 20, 12);
+        ctx.fillStyle = '#ffea00';
+        ctx.fillRect(hx - 10, hy - 17, 20, 3);
+      }
+
+      ctx.restore();
+    }
+
+    function drawBullet(b) {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      if (b.kind === 'text') {
+        ctx.font = '900 26px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = '#ff007f';
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = b.color;
+        ctx.fillText(b.label, 0, 0);
+      } else {
+        ctx.rotate(b.rot * 0.25);
+        ctx.font = '32px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = b.color;
+        ctx.shadowBlur = 14;
+        ctx.fillText(b.label, 0, 0);
+      }
+      ctx.restore();
+    }
+
+    function drawObstacle(o) {
+      ctx.save();
+      ctx.translate(o.x, o.y);
+      ctx.rotate(o.rot);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // 外圈警示霓虹光
+      ctx.beginPath();
+      ctx.arc(0, 0, o.radius, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 0, 85, 0.18)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#ff2a85';
+      ctx.stroke();
+
+      ctx.font = '40px sans-serif';
+      if (o.type === 'cabbage') {
+        ctx.fillText('🥬', 0, 0);
+        // 詭異笑容貼在白菜上
+        ctx.font = '18px sans-serif';
+        ctx.fillText('😏', 0, 6);
+      } else if (o.type === 'bird') {
+        ctx.fillText('🦆', 0, 0);
+      } else if (o.type === 'homework') {
+        ctx.fillText('📝', 0, 0);
+      } else if (o.type === 'booger') {
+        // 綠色鼻屎團
+        ctx.fillStyle = '#9bdc4a';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 18, 14, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#6fa82c';
+        ctx.beginPath();
+        ctx.arc(-6, -3, 5, 0, Math.PI * 2);
+        ctx.arc(7, 4, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.rotate(-o.rot);
+        ctx.font = '900 12px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = '#fff';
+        ctx.fillText('鼻屎', 0, 26);
+      } else if (o.type === 'dog') {
+        ctx.fillText('🐕', 0, 0);
+        if (Math.sin(o.phase * 2) > 0.3) {
+          ctx.font = '900 16px "Noto Sans TC", sans-serif';
+          ctx.fillStyle = '#ffd166';
+          ctx.fillText('汪！', 22, -24);
+        }
+      } else if (o.type === 'wifi') {
+        ctx.fillText('☁️', 0, -2);
+        ctx.font = '900 18px sans-serif';
+        ctx.fillStyle = '#ff0040';
+        ctx.fillText('❌', 0, 6);
+      }
+      ctx.restore();
+    }
+
+    function drawPowerup(p) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      const pulse = 1 + Math.sin(game.time * 10) * 0.12;
+      ctx.scale(pulse, pulse);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 245, 212, 0.25)';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = p.type === 'hat' ? '#ffea00' : '#00f5d4';
+      ctx.stroke();
+
+      ctx.font = '32px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const icons = { noodle: '🍜', chip: '🤖', hat: '🎩', milk: '🥛', tea: '🍵', master: '🥋' };
+      const icon = icons[p.type] || '❓';
+      ctx.fillText(icon, 0, 1);
+      ctx.restore();
+    }
+
+    // =========================================
+    // 7. HUD 更新與結算系統
+    // =========================================
+    function getZoneName(dist) {
+      if (dist >= 1500) return '🌌 宇宙大展鴻圖';
+      if (dist >= 900) return '🌕 月球軌道';
+      if (dist >= 450) return '🚀 大氣層突破';
+      if (dist >= 180) return '☁️ 平流層巡航';
+      return '🛫 低空起飛';
+    }
+
+    function getRankTitle(score) {
+      if (score >= 15000) return '👑 超越物理的抽象之神';
+      if (score >= 8000) return '🔥 大展鴻圖飛人';
+      if (score >= 4000) return '🎩 MJ 批發商';
+      if (score >= 2500) return '🥋 師傅的關門弟子';
+      if (score >= 1500) return '👵 讓奶奶笑的人';
+      if (score >= 700) return '🦆 低空咕咕嘎嘎';
+      return '🥬 被白菜笑的人';
+    }
+
+    function updateHud() {
+      heartsDisplay.textContent = '❤️'.repeat(Math.max(0, game.hp)) + '🖤'.repeat(Math.max(0, game.maxHp - game.hp));
+      scoreDisplay.textContent = game.score;
+      distDisplay.textContent = Math.floor(game.distance);
+      zoneDisplay.textContent = getZoneName(game.distance);
+
+      if (game.score > highScore) {
+        highScore = game.score;
+        highScoreDisplay.textContent = highScore;
+      }
+
+      feverBarFill.style.width = `${Math.min(100, game.feverEnergy)}%`;
+      if (game.feverTimer > 0) {
+        feverHudWrap.classList.add('fever-active');
+        feverLabel.textContent = `🔥 大展鴻圖 FEVER (${game.feverTimer.toFixed(1)}s) x3分！`;
+      } else {
+        feverHudWrap.classList.remove('fever-active');
+        feverLabel.textContent = '大展鴻圖 FEVER 能量';
+      }
+
+      overclockTag.style.display = game.overclockTimer > 0 ? 'inline-block' : 'none';
+    }
+
+    function startGame() {
+      sound.init();
+      sound.startBgm();
+      resetGame();
+      gameState = STATE.PLAYING;
+      titleOverlay.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+      hudEl.style.display = 'block';
+      sound.speak('中國人能飛！', true);
+    }
+
+    function endGame() {
+      gameState = STATE.GAMEOVER;
+      hudEl.style.display = 'none';
+      gameOverOverlay.classList.remove('hidden');
+
+      try {
+        localStorage.setItem('ccf_mj_highscore', String(highScore));
+      } catch (e) {}
+
+      finalScoreEl.textContent = game.score;
+      finalDistEl.textContent = `${Math.floor(game.distance)} m`;
+      finalMjCountEl.textContent = game.mjFiredCount;
+      finalMaxComboEl.textContent = game.maxCombo;
+      document.getElementById('finalStickers').textContent = `${game.totalStickers} 張`;
+      document.getElementById('finalSongs').textContent = `${game.songsDone} 次`;
+      rankTitleEl.textContent = getRankTitle(game.score);
+      sound.speak('咕咕嘎嘎！再飛一次！', true);
+    }
+
+    // =========================================
+    // 8. 輸入事件綁定（鍵盤 + 滑鼠 + 觸控）
+    // =========================================
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault();
+        input.flyKey = true;
+      }
+      if (e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'KeyX' || e.code === 'Enter') {
+        if (gameState === STATE.PLAYING) {
+          e.preventDefault();
+          input.shootHeld = true;
+          mjBtn.classList.add('pressed');
+          fireMJ();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        input.flyKey = false;
+      }
+      if (e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'KeyX' || e.code === 'Enter') {
+        input.shootHeld = false;
+        mjBtn.classList.remove('pressed');
+      }
+    });
+
+    // Canvas 觸控與滑鼠飛行控制
+    canvas.addEventListener('pointerdown', (e) => {
+      if (gameState !== STATE.PLAYING) return;
+      input.flyPointer = true;
+    });
+    window.addEventListener('pointerup', () => {
+      input.flyPointer = false;
+    });
+    window.addEventListener('pointercancel', () => {
+      input.flyPointer = false;
+    });
+
+    // 右下角「發 MJ！」按鈕
+    mjBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      input.shootHeld = true;
+      mjBtn.classList.add('pressed');
+      fireMJ();
+    });
+    mjBtn.addEventListener('pointerup', (e) => {
+      e.stopPropagation();
+      input.shootHeld = false;
+      mjBtn.classList.remove('pressed');
+    });
+    mjBtn.addEventListener('pointerleave', () => {
+      input.shootHeld = false;
+      mjBtn.classList.remove('pressed');
+    });
+
+    // 開關按鈕
+    musicToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sound.musicOn = !sound.musicOn;
+      musicToggle.textContent = sound.musicOn ? '🎵 音樂：開' : '🔇 音樂：關';
+      musicToggle.classList.toggle('off', !sound.musicOn);
+    });
+
+    voiceToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sound.voiceOn = !sound.voiceOn;
+      voiceToggle.textContent = sound.voiceOn ? '🗣️ 語音：開' : '🤫 語音：關';
+      voiceToggle.classList.toggle('off', !sound.voiceOn);
+    });
+
+    autoMjToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      input.autoMj = !input.autoMj;
+      autoMjToggle.textContent = input.autoMj ? '⚡ 自動MJ：開' : '⚡ 自動MJ：關';
+      autoMjToggle.classList.toggle('auto-on', input.autoMj);
+    });
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+
+    // =========================================
+    // 9. 主動畫迴圈啟動
+    // =========================================
+    let lastTime = 0;
+    function gameLoop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+      lastTime = timestamp;
+
+      update(dt);
+      draw();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      initBackground();
+    });
+
+    window.onload = function () {
+      resizeCanvas();
+      initBackground();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
