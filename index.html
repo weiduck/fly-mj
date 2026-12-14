@@ -492,6 +492,7 @@
       <div class="title-badge">2026 抽象華流賽博街機</div>
       <h1 class="game-title">中國人能飛</h1>
       <div class="game-subtitle">邊飛邊發 MJ 🎩🕺🚀</div>
+      <div class="game-subtitle">🐧 主角：咕咕嘎嘎企鵝</div>
       <div class="controls-box">
         <div>🚀 <b>飛行控制：</b>按住 <b>左鍵 / 左半螢幕 / 空白鍵 / ↑</b> 向上噴射，放開緩緩滑翔。</div>
         <div>💥 <b>發射 MJ：</b>狂點右下 <b>「發 MJ！」</b> 或按 <b>J / Z / X / Enter</b> 擊碎抽象障礙！</div>
@@ -508,7 +509,7 @@
     <div class="card">
       <div class="title-badge">飛行結算報告</div>
       <h2 class="game-title" style="font-size: 30px;">起飛結束！</h2>
-      <div class="rank-title" id="rankTitle">大展鴻圖飛人</div>
+      <div class="rank-title" id="rankTitle">大展鴻圖咕咕嘎嘎</div>
       <div class="stats-grid">
         <div class="stat-card">
           <div class="label">總分</div>
@@ -1650,7 +1651,7 @@
       // 8) MJ 彈幕投射物
       game.bullets.forEach(drawBullet);
 
-      // 9) 主角飛人（戴墨鏡、紅披風、Fever 空中月球漫步）
+      // 9) 主角咕咕嘎嘎企鵝（紅披風、Fever 戴禮帽墨鏡空中月球漫步）
       drawPlayer(isFever);
 
       // 10) 粒子特效
@@ -1784,55 +1785,82 @@
       ctx.fill();
 
       if (isFever) {
-        // Fever 姿勢：空中月球漫步（直立滑行 + 禮帽）
+        // Fever：咕咕嘎嘎站起來空中月球漫步（禮帽＋墨鏡）
+        const legSwing = Math.sin(game.time * 22) * 8;
+        ctx.fillStyle = '#ff9f1c';
+        ctx.beginPath(); ctx.ellipse(-7 + legSwing, 28, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(7 - legSwing, 28, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1b1b2f';
+        ctx.beginPath(); ctx.ellipse(0, 4, 19, 25, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.ellipse(0, 9, 13, 18, 0, 0, Math.PI * 2); ctx.fill();
+        // 兩隻翅膀左右擺
+        const flap = Math.sin(game.time * 22) * 0.5;
+        ctx.fillStyle = '#1b1b2f';
+        ctx.save(); ctx.translate(-17, 2); ctx.rotate(0.5 + flap); ctx.beginPath(); ctx.ellipse(0, 8, 5, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        ctx.save(); ctx.translate(17, 2); ctx.rotate(-0.5 - flap); ctx.beginPath(); ctx.ellipse(0, 8, 5, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        // 墨鏡
+        ctx.fillStyle = '#09001a';
+        ctx.fillRect(-13, -13, 26, 7);
+        ctx.fillStyle = '#00f5d4';
+        ctx.fillRect(-10, -12, 5, 2); ctx.fillRect(4, -12, 5, 2);
+        // 嘴巴
+        ctx.fillStyle = '#ff9f1c';
+        ctx.beginPath(); ctx.moveTo(-5, -4); ctx.lineTo(5, -4); ctx.lineTo(0, 3); ctx.closePath(); ctx.fill();
+        // 腮紅
+        ctx.fillStyle = 'rgba(255, 120, 160, 0.75)';
+        ctx.beginPath(); ctx.arc(-11, -2, 3, 0, Math.PI * 2); ctx.arc(11, -2, 3, 0, Math.PI * 2); ctx.fill();
+        // 禮帽
         ctx.fillStyle = '#111';
-        ctx.fillRect(-10, -4, 20, 26); // 帥氣西裝身體
-        // 雙腿月球漫步擺動
-        const legSwing = Math.sin(game.time * 22) * 10;
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 6;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(-4, 20);
-        ctx.lineTo(-10 + legSwing, 36);
-        ctx.moveTo(4, 20);
-        ctx.lineTo(10 - legSwing, 36);
-        ctx.stroke();
+        ctx.fillRect(-16, -24, 32, 4);
+        ctx.fillRect(-10, -36, 20, 12);
+        ctx.fillStyle = '#ffea00';
+        ctx.fillRect(-10, -27, 20, 3);
       } else {
-        // 超人平飛姿勢
-        ctx.fillStyle = '#00bbf9';
-        ctx.beginPath();
-        ctx.roundRect(-22, -8, 36, 18, 9);
-        ctx.fill();
-        // 伸直往前飛的手臂
-        ctx.fillStyle = '#ffd166';
-        ctx.beginPath();
-        ctx.roundRect(8, -10, 22, 8, 4);
-        ctx.fill();
+        // 咕咕嘎嘎平飛：圓滾滾企鵝，頭朝右
+        // 腳丫拖在後面
+        ctx.fillStyle = '#ff9f1c';
+        ctx.beginPath(); ctx.ellipse(-24, 10, 7, 3.5, 0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(-22, 15, 7, 3.5, 0.3, 0, Math.PI * 2); ctx.fill();
+        // 身體
+        ctx.fillStyle = '#1b1b2f';
+        ctx.beginPath(); ctx.ellipse(0, 2, 25, 18, 0, 0, Math.PI * 2); ctx.fill();
+        // 白肚子
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.ellipse(5, 8, 18, 10, 0, 0, Math.PI * 2); ctx.fill();
+        // 臉（白色）
+        ctx.beginPath(); ctx.ellipse(14, -3, 9, 9, 0, 0, Math.PI * 2); ctx.fill();
+        // 眼睛
+        ctx.fillStyle = '#111';
+        ctx.beginPath(); ctx.arc(16, -5, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(17, -6, 1.1, 0, Math.PI * 2); ctx.fill();
+        // 腮紅
+        ctx.fillStyle = 'rgba(255, 120, 160, 0.75)';
+        ctx.beginPath(); ctx.arc(13, 2, 3, 0, Math.PI * 2); ctx.fill();
+        // 嘴巴（張開喊咕咕嘎嘎）
+        const open = (Math.sin(game.time * 14) + 1) * 1.6;
+        ctx.fillStyle = '#ff9f1c';
+        ctx.beginPath(); ctx.moveTo(21, -3 - open * 0.5); ctx.lineTo(33, -1); ctx.lineTo(21, 0); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(21, 1); ctx.lineTo(31, 1 + open); ctx.lineTo(21, 3 + open * 0.5); ctx.closePath(); ctx.fill();
+        // 拍打的小翅膀
+        const flap = Math.sin(game.time * 26) * 0.7;
+        ctx.fillStyle = '#2d2d4a';
+        ctx.save(); ctx.translate(-2, -2); ctx.rotate(-0.4 + flap); ctx.beginPath(); ctx.ellipse(-8, 0, 13, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       }
 
-      // 頭部
-      ctx.fillStyle = '#ffd166';
-      ctx.beginPath();
-      ctx.arc(isFever ? 0 : 14, isFever ? -16 : -10, 13, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 酷炫像素墨鏡
-      const hx = isFever ? 0 : 14;
-      const hy = isFever ? -16 : -10;
-      ctx.fillStyle = '#09001a';
-      ctx.fillRect(hx - 2, hy - 5, 16, 6);
-      ctx.fillStyle = '#00f5d4';
-      ctx.fillRect(hx + 1, hy - 4, 4, 2);
-      ctx.fillRect(hx + 8, hy - 4, 4, 2);
-
-      // Fever 模式戴上閃亮 MJ 禮帽
-      if (isFever) {
-        ctx.fillStyle = '#111';
-        ctx.fillRect(hx - 16, hy - 14, 32, 4);
-        ctx.fillRect(hx - 10, hy - 26, 20, 12);
-        ctx.fillStyle = '#ffea00';
-        ctx.fillRect(hx - 10, hy - 17, 20, 3);
+      // 不時喊一聲「咕咕嘎嘎」
+      if (Math.floor(game.time / 1.5) % 4 === 0) {
+        const by = isFever ? -52 : -40;
+        ctx.rotate(-(isFever ? 0 : p.tilt));
+        ctx.font = '900 14px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.beginPath(); ctx.roundRect(-34, by - 12, 68, 24, 12); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-4, by + 11); ctx.lineTo(6, by + 11); ctx.lineTo(0, by + 19); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#1b1b2f';
+        ctx.fillText('咕咕嘎嘎', 0, by);
       }
 
       ctx.restore();
@@ -1968,11 +1996,11 @@
 
     function getRankTitle(score) {
       if (score >= 15000) return '👑 超越物理的抽象之神';
-      if (score >= 8000) return '🔥 大展鴻圖飛人';
+      if (score >= 8000) return '🔥 大展鴻圖咕咕嘎嘎';
       if (score >= 4000) return '🎩 MJ 批發商';
       if (score >= 2500) return '🥋 師傅的關門弟子';
       if (score >= 1500) return '👵 讓奶奶笑的人';
-      if (score >= 700) return '🦆 低空咕咕嘎嘎';
+      if (score >= 700) return '🐧 低空咕咕嘎嘎';
       return '🥬 被白菜搖一搖的人';
     }
 
@@ -2065,7 +2093,7 @@
       titleOverlay.classList.add('hidden');
       gameOverOverlay.classList.add('hidden');
       hudEl.style.display = 'block';
-      sound.speak('中國人能飛！', true);
+      sound.speak('咕咕嘎嘎！', true);
     }
 
     function endGame() {
