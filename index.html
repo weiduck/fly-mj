@@ -841,26 +841,26 @@
     const BG_MEMES = [
       'I CAN FLY!', '大展鴻圖', '咕咕嘎嘎', '邊飛邊發MJ',
       '忘情牛肉麵', '不燒心', '中國人能飛', '野生狗奶',
-      '媽媽找牛', '奶奶笑', '白菜', '好茶搖一搖', '閃身步',
+      '媽媽找牛來', '奶奶笑', '白菜', '好茶搖一搖', '閃身步',
       '肥嘟嘟', '咕咕嘎嘎通透', 'MJ MJ MJ'
     ];
 
     // 跟唱字幕：一句 3 秒、8 句一輪（照原曲的洗腦結構）
     // key 對應下面的歌詞貼紙
     const LYRICS = [
-      { text: '中國人能飛・邊飛邊發 MJ', hl: '發 MJ', key: 'mj' },
-      { text: '忘情牛肉麵・不燒心', hl: '牛肉麵', key: 'noodle' },
-      { text: '隔壁的正太・扭一扭', hl: '扭一扭', key: 'dance' },
-      { text: '野生狗奶・媽媽找牛', hl: '野生狗奶', key: 'milk' },
-      { text: '大狗・鼻屎・奶奶笑', hl: '鼻屎', key: 'booger' },
-      { text: '白菜・好茶・搖一搖', hl: '搖一搖', key: 'tea' },
-      { text: '學功夫・練武術・閃身步', hl: '閃身步', key: 'master' },
-      { text: '膽子・肥嘟嘟', hl: '肥嘟嘟', key: 'chubby' }
+      { text: '中國人能飛　邊飛邊發 MJ', hl: '發 MJ', key: 'mj' },
+      { text: '忘情牛肉麵　吃了不燒心才對', hl: '牛肉麵', key: 'noodle' },
+      { text: '隔壁的正太　扭出大繃住時代', hl: '扭出', key: 'dance' },
+      { text: '喝杯野生狗奶　媽媽找牛來', hl: '野生狗奶', key: 'milk' },
+      { text: '大狗對我叫　鼻屎弄得奶奶笑', hl: '鼻屎', key: 'booger' },
+      { text: '白菜對我笑　來杯好茶搖一搖', hl: '搖一搖', key: 'tea' },
+      { text: '學功夫練武術　師傅教我閃身步', hl: '閃身步', key: 'master' },
+      { text: '凌玲你的膽子　真是肥嘟嘟', hl: '肥嘟嘟', key: 'chubby' }
     ];
     const STICKERS = [
       { key: 'mj', icon: '🕺', how: '發 MJ 30 發' },
       { key: 'noodle', icon: '🍜', how: '吃到牛肉麵' },
-      { key: 'dance', icon: '💃', how: '進入 FEVER 扭一扭' },
+      { key: 'dance', icon: '💃', how: '進入 FEVER 扭出大繃住時代' },
       { key: 'milk', icon: '🍼', how: '喝到野生狗奶' },
       { key: 'booger', icon: '👃', how: '打爆鼻屎' },
       { key: 'tea', icon: '🍵', how: '喝好茶或打爆白菜' },
@@ -1497,7 +1497,7 @@
             game.shakeTimer = 0.6;
             game.shakeIntensity = 18;
             spawnFloatText(p.x, p.y, '🍵 好茶搖一搖！障礙全部搖掉！', '#b9fbc0', 24);
-            sound.speak('白菜，好茶，搖一搖');
+            sound.speak('來杯好茶搖一搖');
             game.obstacles.slice().forEach(o => handleObstacleDestroyed(o, scoreMult));
             game.obstacles = [];
             earnSticker('tea', p.x, p.y);
@@ -1548,7 +1548,7 @@
         spawnFloatText(obs.x, obs.y - 30, '🥬 白菜！', '#b9fbc0', 22);
         earnSticker('tea', obs.x, obs.y);
       } else if (obs.type === 'dog') {
-        spawnFloatText(obs.x, obs.y - 30, '🐕 大狗！汪！', '#ffd166', 22);
+        spawnFloatText(obs.x, obs.y - 30, '🐕 大狗對我叫！', '#ffd166', 22);
       } else if (obs.type === 'chubby') {
         spawnFloatText(obs.x, obs.y - 30, '🐷 膽子肥嘟嘟！', '#ffafcc', 24);
         game.score += 300 * scoreMult;
