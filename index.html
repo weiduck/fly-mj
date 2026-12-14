@@ -485,7 +485,7 @@
         <div>🚀 <b>飛行控制：</b>按住 <b>左鍵 / 左半螢幕 / 空白鍵 / ↑</b> 向上噴射，放開緩緩滑翔。</div>
         <div>💥 <b>發射 MJ：</b>狂點右下 <b>「發 MJ！」</b> 或按 <b>J / Z / X / Enter</b> 擊碎抽象障礙！</div>
         <div>🍜 <b>魔性道具：</b>吃牛肉麵回血、AI 芯片開啟三向狂發、黃金禮帽觸發 <b>大展鴻圖 FEVER</b>！</div>
-        <div>🥛 <b>歌裡的東西都會飛來：</b>牛奶＝防護罩、好茶＝慢動作、武術師傅＝功夫無敵；打爆鼻屎奶奶會笑、打爆白菜白菜會笑！</div>
+        <div>🍼 <b>歌裡的東西都會飛來：</b>野生狗奶＝防護罩、好茶＝搖一搖清光障礙、武術師傅＝閃身步無敵；打爆鼻屎奶奶會笑，肥嘟嘟要打三下！</div>
         <div>🎤 <b>歌詞貼紙：</b>下方字幕跟著歌跑，做到歌詞裡的事就得到貼紙，<b>集滿 8 張</b>整首歌唱完、大加分！</div>
       </div>
       <button class="primary-btn" id="startBtn">🚀 開始起飛！</button>
@@ -829,32 +829,32 @@
     // =========================================
     const BG_MEMES = [
       'I CAN FLY!', '大展鴻圖', '咕咕嘎嘎', '邊飛邊發MJ',
-      '忘情牛肉麵', '算力啟動', '中國人能飛', '媽媽找牛奶',
-      '鼻屎弄得奶奶笑', '白菜給我笑', '來杯好茶咬一咬', '師傅叫我練功夫',
-      '大狗汪汪叫', 'MJ MJ MJ'
+      '忘情牛肉麵', '不燒心', '中國人能飛', '野生狗奶',
+      '媽媽找牛', '奶奶笑', '白菜', '好茶搖一搖', '閃身步',
+      '肥嘟嘟', '咕咕嘎嘎通透', 'MJ MJ MJ'
     ];
 
     // 跟唱字幕：一句 3 秒、8 句一輪（照原曲的洗腦結構）
     // key 對應下面的歌詞貼紙
     const LYRICS = [
-      { text: '中國人能飛，邊飛邊發 MJ', hl: '發 MJ', key: 'mj' },
-      { text: '忘情牛肉麵，吃了才會對', hl: '牛肉麵', key: 'noodle' },
-      { text: '大狗被我叫，汪汪跑不掉', hl: '大狗', key: 'dog' },
-      { text: '喝杯鮮牛奶，媽媽找牛奶', hl: '牛奶', key: 'milk' },
-      { text: '鼻屎飛過來，弄得奶奶笑', hl: '鼻屎', key: 'booger' },
-      { text: '白菜給我笑，白菜笑一笑', hl: '白菜', key: 'cabbage' },
-      { text: '來杯好茶，咬一咬', hl: '好茶', key: 'tea' },
-      { text: '學過武術，師傅叫我練功夫', hl: '師傅', key: 'master' }
+      { text: '中國人能飛・邊飛邊發 MJ', hl: '發 MJ', key: 'mj' },
+      { text: '忘情牛肉麵・不燒心', hl: '牛肉麵', key: 'noodle' },
+      { text: '隔壁的正太・扭一扭', hl: '扭一扭', key: 'dance' },
+      { text: '野生狗奶・媽媽找牛', hl: '野生狗奶', key: 'milk' },
+      { text: '大狗・鼻屎・奶奶笑', hl: '鼻屎', key: 'booger' },
+      { text: '白菜・好茶・搖一搖', hl: '搖一搖', key: 'tea' },
+      { text: '學功夫・練武術・閃身步', hl: '閃身步', key: 'master' },
+      { text: '膽子・肥嘟嘟', hl: '肥嘟嘟', key: 'chubby' }
     ];
     const STICKERS = [
       { key: 'mj', icon: '🕺', how: '發 MJ 30 發' },
       { key: 'noodle', icon: '🍜', how: '吃到牛肉麵' },
-      { key: 'dog', icon: '🐕', how: '打爆大狗' },
-      { key: 'milk', icon: '🥛', how: '喝到牛奶' },
+      { key: 'dance', icon: '💃', how: '進入 FEVER 扭一扭' },
+      { key: 'milk', icon: '🍼', how: '喝到野生狗奶' },
       { key: 'booger', icon: '👃', how: '打爆鼻屎' },
-      { key: 'cabbage', icon: '🥬', how: '打爆白菜' },
-      { key: 'tea', icon: '🍵', how: '喝到好茶' },
-      { key: 'master', icon: '🥋', how: '遇到武術師傅' }
+      { key: 'tea', icon: '🍵', how: '喝好茶或打爆白菜' },
+      { key: 'master', icon: '🥋', how: '遇到武術師傅' },
+      { key: 'chubby', icon: '🐷', how: '打爆肥嘟嘟' }
     ];
     const lyricLineEl = document.getElementById('lyricLine');
     const stickerRowEl = document.getElementById('stickerRow');
@@ -870,7 +870,7 @@
 
     const COMBO_PRAISES = [
       '太抽象啦！', '邊飛邊發MJ！', '大展鴻圖！', '算力拉滿！', '物理已失效！',
-      '奶奶笑翻了！', '白菜也在笑！', '師傅說讚！'
+      '奶奶笑了！', '肥嘟嘟！', '閃身步！'
     ];
 
     // 核心遊戲物件
@@ -887,7 +887,7 @@
       feverEnergy: 0,      // 0 ~ 100
       feverTimer: 0,       // > 0 代表進入大展鴻圖 Fever 模式
       overclockTimer: 0,   // > 0 代表 AI 算力超頻
-      shield: 0,           // 牛奶防護罩層數
+      shield: 0,           // 野生狗奶防護罩層數
       slowTimer: 0,        // 好茶慢動作
       kungfuTimer: 0,      // 武術師傅功夫無敵
       lyricTimer: 0,
@@ -1056,7 +1056,7 @@
     }
 
     function spawnObstacle() {
-      const types = ['cabbage', 'bird', 'homework', 'wifi', 'booger', 'booger', 'dog', 'dog'];
+      const types = ['cabbage', 'cabbage', 'bird', 'homework', 'wifi', 'booger', 'booger', 'dog', 'chubby'];
       const type = types[Math.floor(Math.random() * types.length)];
       const margin = 75;
       const y = margin + Math.random() * (H - margin * 2);
@@ -1085,6 +1085,10 @@
       } else if (type === 'dog') {
         obs.radius = 30;
         obs.vx -= 40;
+      } else if (type === 'chubby') {
+        obs.radius = 40;
+        obs.hp = 3;
+        obs.vx += 110;
       }
       game.obstacles.push(obs);
     }
@@ -1095,8 +1099,8 @@
       if (rand < 0.2) type = 'noodle';        // 忘情牛肉麵
       else if (rand < 0.36) type = 'chip';    // AI 算力芯片
       else if (rand < 0.5) type = 'hat';      // 黃金 MJ 禮帽
-      else if (rand < 0.67) type = 'milk';    // 媽媽找牛奶：防護罩
-      else if (rand < 0.84) type = 'tea';     // 來杯好茶咬一咬：慢動作
+      else if (rand < 0.67) type = 'milk';    // 野生狗奶：防護罩
+      else if (rand < 0.84) type = 'tea';     // 好茶搖一搖：清光畫面障礙
       else type = 'master';                   // 武術師傅：功夫無敵
 
       game.powerups.push({
@@ -1349,7 +1353,8 @@
       // 更新障礙物與碰撞檢測
       for (let i = game.obstacles.length - 1; i >= 0; i--) {
         const o = game.obstacles[i];
-        const slowMult = game.slowTimer > 0 ? 0.45 : 1.0;
+        const slowMult = 1.0;
+        if (o.flash > 0) o.flash -= dt;
         o.x += o.vx * (isFever ? 1.3 : 1.0) * slowMult * dt;
         o.phase += 4.2 * slowMult * dt;
         if (o.type === 'dog') {
@@ -1379,6 +1384,13 @@
           const dy = b.y - o.y;
           if (dx * dx + dy * dy < (b.radius + o.radius) * (b.radius + o.radius)) {
             game.bullets.splice(j, 1);
+            o.hp--;
+            if (o.hp > 0) {
+              o.flash = 0.12;
+              spawnParticles(o.x, o.y, '#ffafcc', 6);
+              spawnFloatText(o.x, o.y - 44, '肥嘟嘟！', '#ffafcc', 18);
+              break;
+            }
             destroyed = true;
             break;
           }
@@ -1405,7 +1417,7 @@
             game.player.invulnTimer = 1.0;
             sound.sfxHit();
             spawnParticles(game.player.x, game.player.y, '#ffffff', 22);
-            spawnFloatText(game.player.x, game.player.y - 30, '🥛 牛奶擋下來了！', '#ffffff', 22);
+            spawnFloatText(game.player.x, game.player.y - 30, '🍼 狗奶護體擋下來了！', '#ffffff', 22);
             game.obstacles.splice(i, 1);
           } else if (game.player.invulnTimer <= 0) {
             game.hp--;
@@ -1460,20 +1472,24 @@
             sound.speak('算力啟動！');
           } else if (p.type === 'hat') {
             triggerFever();
+            earnSticker('dance', p.x, p.y);
           } else if (p.type === 'milk') {
             game.shield = Math.min(2, game.shield + 1);
-            spawnFloatText(p.x, p.y, '🥛 媽媽找牛奶！防護罩 +1', '#ffffff', 24);
-            sound.speak('媽媽找牛奶！');
+            spawnFloatText(p.x, p.y, '🍼 野生狗奶！防護罩 +1', '#ffffff', 24);
+            sound.speak('野生狗奶！');
             earnSticker('milk', p.x, p.y);
           } else if (p.type === 'tea') {
-            game.slowTimer = 4.0;
-            spawnFloatText(p.x, p.y, '🍵 來杯好茶咬一咬～慢動作！', '#b9fbc0', 24);
-            sound.speak('來杯好茶，咬一咬');
+            game.shakeTimer = 0.6;
+            game.shakeIntensity = 18;
+            spawnFloatText(p.x, p.y, '🍵 好茶搖一搖！障礙全部搖掉！', '#b9fbc0', 24);
+            sound.speak('白菜，好茶，搖一搖');
+            game.obstacles.slice().forEach(o => handleObstacleDestroyed(o, scoreMult));
+            game.obstacles = [];
             earnSticker('tea', p.x, p.y);
           } else if (p.type === 'master') {
             game.kungfuTimer = 4.0;
-            spawnFloatText(p.x, p.y, '🥋 師傅叫我練功夫！功夫無敵！', '#ffea00', 24);
-            sound.speak('師傅叫我練功夫！');
+            spawnFloatText(p.x, p.y, '🥋 學功夫練武術！閃身步無敵！', '#ffea00', 24);
+            sound.speak('閃身步！');
             earnSticker('master', p.x, p.y);
           }
           if (p.type === 'noodle') earnSticker('noodle', p.x, p.y);
@@ -1514,11 +1530,14 @@
         spawnFloatText(obs.x, obs.y - 30, '👵😂 奶奶笑了！', '#b9fbc0', 22);
         earnSticker('booger', obs.x, obs.y);
       } else if (obs.type === 'cabbage') {
-        spawnFloatText(obs.x, obs.y - 30, '🥬 白菜給我笑！', '#b9fbc0', 22);
-        earnSticker('cabbage', obs.x, obs.y);
+        spawnFloatText(obs.x, obs.y - 30, '🥬 白菜！', '#b9fbc0', 22);
+        earnSticker('tea', obs.x, obs.y);
       } else if (obs.type === 'dog') {
-        spawnFloatText(obs.x, obs.y - 30, '🐕 汪！大狗跑掉了', '#ffd166', 22);
-        earnSticker('dog', obs.x, obs.y);
+        spawnFloatText(obs.x, obs.y - 30, '🐕 大狗！汪！', '#ffd166', 22);
+      } else if (obs.type === 'chubby') {
+        spawnFloatText(obs.x, obs.y - 30, '🐷 膽子肥嘟嘟！', '#ffafcc', 24);
+        game.score += 300 * scoreMult;
+        earnSticker('chubby', obs.x, obs.y);
       }
 
       // 累積 Fever 能量
@@ -1526,6 +1545,7 @@
         game.feverEnergy = Math.min(100, game.feverEnergy + 10);
         if (game.feverEnergy >= 100) {
           triggerFever();
+          earnSticker('dance', game.player.x, game.player.y);
         }
       }
 
@@ -1533,7 +1553,7 @@
       if (game.combo > 0 && game.combo % 10 === 0) {
         const praise = COMBO_PRAISES[Math.floor(Math.random() * COMBO_PRAISES.length)];
         spawnFloatText(W * 0.5, H * 0.28, `${game.combo} COMBO！${praise}`, '#ff007f', 30);
-        const lines = ['中國人能飛！', '邊飛邊發MJ！', '大展鴻圖！', '咕咕嘎嘎！', '鼻屎弄得奶奶笑！', '白菜給我笑！'];
+        const lines = ['中國人能飛！', '邊飛邊發MJ！', '大展鴻圖！', '咕咕嘎嘎！', '奶奶笑！', '肥嘟嘟！'];
         sound.speak(lines[Math.floor(Math.random() * lines.length)]);
       }
     }
@@ -1700,7 +1720,7 @@
       ctx.translate(p.x, p.y);
       ctx.rotate(isFever ? 0 : p.tilt);
 
-      // 牛奶防護罩
+      // 野生狗奶防護罩
       if (game.shield > 0 && gameState === STATE.PLAYING) {
         ctx.beginPath();
         ctx.arc(0, 0, 38, 0, Math.PI * 2);
@@ -1863,6 +1883,20 @@
         ctx.font = '900 12px "Noto Sans TC", sans-serif';
         ctx.fillStyle = '#fff';
         ctx.fillText('鼻屎', 0, 26);
+      } else if (o.type === 'chubby') {
+        const squish = 1 + Math.sin(o.phase * 2) * 0.08;
+        ctx.save();
+        ctx.scale(squish, 2 - squish);
+        ctx.fillStyle = o.flash > 0 ? '#ffffff' : '#ffafcc';
+        ctx.beginPath();
+        ctx.arc(0, 0, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        ctx.font = '30px sans-serif';
+        ctx.fillText('🐷', 0, -4);
+        ctx.font = '900 12px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = '#7b2cbf';
+        ctx.fillText('肥嘟嘟 ' + '●'.repeat(Math.max(0, o.hp)), 0, 22);
       } else if (o.type === 'dog') {
         ctx.fillText('🐕', 0, 0);
         if (Math.sin(o.phase * 2) > 0.3) {
@@ -1896,7 +1930,7 @@
       ctx.font = '32px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const icons = { noodle: '🍜', chip: '🤖', hat: '🎩', milk: '🥛', tea: '🍵', master: '🥋' };
+      const icons = { noodle: '🍜', chip: '🤖', hat: '🎩', milk: '🍼', tea: '🍵', master: '🥋' };
       const icon = icons[p.type] || '❓';
       ctx.fillText(icon, 0, 1);
       ctx.restore();
@@ -1920,7 +1954,7 @@
       if (score >= 2500) return '🥋 師傅的關門弟子';
       if (score >= 1500) return '👵 讓奶奶笑的人';
       if (score >= 700) return '🦆 低空咕咕嘎嘎';
-      return '🥬 被白菜笑的人';
+      return '🥬 被白菜搖一搖的人';
     }
 
     function updateHud() {
