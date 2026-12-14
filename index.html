@@ -855,7 +855,7 @@
       { text: '大狗對我叫　鼻屎弄得奶奶笑', hl: '鼻屎', key: 'booger' },
       { text: '白菜對我笑　來杯好茶搖一搖', hl: '搖一搖', key: 'tea' },
       { text: '學功夫練武術　師傅教我閃身步', hl: '閃身步', key: 'master' },
-      { text: '凌玲你的膽子　真是肥嘟嘟', hl: '肥嘟嘟', key: 'chubby' }
+      { text: '你你你的膽子　真是肥嘟嘟', hl: '肥嘟嘟', key: 'chubby' }
     ];
     const STICKERS = [
       { key: 'mj', icon: '🕺', how: '發 MJ 30 發' },
@@ -990,6 +990,7 @@
       game.kungfuTimer = 0;
       game.lyricTimer = 0;
       game.lyricIdx = 0;
+      game.cueIdx = -1;
       game.stickers = {};
       game.songsDone = 0;
       game.totalStickers = 0;
@@ -1164,9 +1165,9 @@
     // =========================================
     // 4.5 歌詞字幕與貼紙
     // =========================================
-    function showLyric(idx) {
+    function showLyric(idx, txt) {
       const l = LYRICS[idx];
-      lyricLineEl.innerHTML = l.text.replace(l.hl, `<span class="hl">${l.hl}</span>`);
+      lyricLineEl.innerHTML = (txt || l.text).replace(l.hl, `<span class="hl">${l.hl}</span>`);
       lyricLineEl.classList.add('pop');
       setTimeout(() => lyricLineEl.classList.remove('pop'), 120);
     }
@@ -1186,10 +1187,9 @@
       const lyric = LYRICS.find(l => l.key === key);
       spawnFloatText(x, y - 40, `🎤 歌詞貼紙 ${st.icon}「${lyric.hl}」`, '#ff66b2', 22);
       refreshStickers();
-      // 字幕跳到這句歌詞
-      game.lyricIdx = LYRICS.indexOf(lyric);
-      game.lyricTimer = 0;
-      showLyric(game.lyricIdx);
+      // 字幕跳到這句歌詞（原曲在播時字幕跟著歌，不跳）
+      if (!songPlaying()) game.lyricIdx = LYRICS.indexOf(lyric);
+      if (!songPlaying()) { game.lyricTimer = 0; showLyric(game.lyricIdx); }
 
       if (STICKERS.every(s => game.stickers[s.key])) {
         game.songsDone++;
@@ -1267,11 +1267,15 @@
       }
 
       // 跟唱字幕：原曲在播就跟著歌的秒數走；沒播才每 3 秒換一句
-      const sIdx = songLyricIdx();
+      const sIdx = songCueIdx();
       if (sIdx >= 0) {
-        if (sIdx !== game.lyricIdx && game.lyricTimer >= 0.5) { game.lyricIdx = sIdx; game.lyricTimer = 0; showLyric(sIdx); }
-        game.lyricTimer += dt;
-      } else game.lyricTimer += dt;
+        if (sIdx !== game.cueIdx) {
+          game.cueIdx = sIdx;
+          const c = SONG_CUES[sIdx];
+          game.lyricIdx = c.idx; game.lyricTimer = 0;
+          showLyric(c.idx, c.txt);
+        }
+      } else { game.cueIdx = -1; game.lyricTimer += dt; }
       if (sIdx < 0 && game.lyricTimer >= 3) {
         game.lyricTimer = 0;
         game.lyricIdx = (game.lyricIdx + 1) % LYRICS.length;
@@ -1999,8 +2003,6 @@
     // 原曲背景音樂：YouTube 官方嵌入（音檔不放進本網頁）
     // =========================================
     const SONG_ID = 'iP3ebZzO04E';
-    const SONG_START = 1.0;   // 第一句開始的秒數
-    const SONG_LINE = 3.03;   // 每句長度（秒），8 句一輪、全曲 3 輪
     const song = { player: null, ready: false, failed: false };
     window.onYouTubeIframeAPIReady = function () {
       try {
@@ -2037,11 +2039,21 @@
     }
     function songPause() { try { if (songUsable()) song.player.pauseVideo(); } catch (e) {} }
     // 依原曲秒數算出現在唱到第幾句（-1＝還在前奏或沒在播）
-    function songLyricIdx() {
+    // 從原曲影片底部字幕量出來的換句秒數（三輪，每輪 9 個換點：第 1 句分兩半）
+    const MEASURED = [
+      1.0, 2.1, 4.0, 7.0, 10.2, 13.2, 16.2, 19.3, 22.4,
+      25.2, 26.4, 28.3, 31.3, 34.5, 37.5, 40.5, 43.6, 46.7,
+      49.5, 50.7, 52.6, 55.6, 58.8, 61.8, 64.8, 67.9, 71.0
+    ];
+    const ROUND = [[0, '中國人能飛'], [0, null], [1, null], [2, null], [3, null], [4, null], [5, null], [6, null], [7, null]];
+    const SONG_CUES = MEASURED.map((t, i) => ({ t, idx: ROUND[i % 9][0], txt: ROUND[i % 9][1] }));
+    // 回傳現在該顯示的字幕編號（-1＝沒在播原曲）
+    function songCueIdx() {
       if (!songPlaying()) return -1;
-      const t = song.player.getCurrentTime();
-      if (t < SONG_START) return 0;
-      return Math.floor((t - SONG_START) / SONG_LINE) % LYRICS.length;
+      const t = song.player.getCurrentTime() + 0.05;
+      let k = 0;
+      for (let i = 0; i < SONG_CUES.length; i++) if (SONG_CUES[i].t <= t) k = i;
+      return k;
     }
 
     function startGame() {
