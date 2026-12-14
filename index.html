@@ -517,7 +517,7 @@
         <div>💥 <b>發射 MJ：</b>狂點右下 <b>「發 MJ！」</b> 或按 <b>J / Z / X / Enter</b> 擊碎抽象障礙！</div>
         <div>🥋 <b>閃身步：</b>按 <b>K / Shift</b> 或「閃身步」鈕，腰一擰就滑出去，自動閃開最近的障礙；<b>貼身才閃＝完美閃身</b>，時間變慢、加分加能量！</div>
         <div>🍜 <b>魔性道具：</b>吃牛肉麵回血、AI 芯片開啟三向狂發、黃金禮帽觸發 <b>大展鴻圖 FEVER</b>！</div>
-        <div>🍼 <b>歌裡的東西都會飛來：</b>野生狗奶＝防護罩、好茶＝搖一搖清光障礙、武術師傅＝功夫無敵、閃身步不用等；打爆鼻屎奶奶會笑，肥嘟嘟要打三下！</div>
+        <div>🍼 <b>歌裡的東西都會飛來：</b>野生狗奶＝防護罩、好茶＝搖一搖清光障礙、武術師傅＝功夫無敵；打爆鼻屎奶奶會笑，肥嘟嘟要打三下！</div>
         <div>🎤 <b>歌詞貼紙：</b>下方字幕跟著歌跑，做到歌詞裡的事就得到貼紙，<b>集滿 8 張</b>整首歌唱完、大加分！</div>
       </div>
       <button class="primary-btn" id="startBtn">🚀 開始起飛！</button>
@@ -1082,7 +1082,7 @@
     }
 
     // 閃身步：花鼓燈基本功「腰一擰、肩一錯，人就滑出去」
-    const DASH_DIST = 120, DASH_TIME = 0.14, DASH_CD = 2.2;
+    const DASH_DIST = 120, DASH_TIME = 0.14, DASH_CD = 0; // 不用冷卻
     function doDash() {
       const p = game.player;
       if (gameState !== STATE.PLAYING || p.dashCd > 0 || p.dashT > 0) return;
@@ -1106,7 +1106,7 @@
       p.dashT = DASH_TIME;
       p.dashSafe = 0.42;
       p.vy = 0;
-      p.dashCd = game.kungfuTimer > 0 ? 0.35 : DASH_CD;
+      p.dashCd = DASH_CD;
       p.trail = [];
       sound.sfxShoot();
       spawnParticles(p.x, p.y, '#00f5d4', 14);
@@ -2154,8 +2154,7 @@
 
       overclockTag.style.display = game.overclockTimer > 0 ? 'inline-block' : 'none';
       if (typeof dashCdEl !== 'undefined' && dashCdEl) {
-        const cdMax = game.kungfuTimer > 0 ? 0.35 : DASH_CD;
-        dashCdEl.style.height = Math.min(100, (game.player.dashCd / cdMax) * 100) + '%';
+        dashCdEl.style.height = '0%';
         dashBtn.classList.toggle('ready', game.player.dashCd <= 0);
       }
     }
