@@ -1116,7 +1116,7 @@
     }
 
     // 閃身步飛行（像 Flappy Bird）：點一下往上閃一步，不點就往下掉
-    const FLAP_V = 400, GRAVITY = 1400, MAX_FALL = 560;
+    const FLAP_V = 540, GRAVITY = 1150, MAX_FALL = 520;
     let lastStepVoice = -99;
     function flap() {
       const p = game.player;
@@ -1129,7 +1129,7 @@
       sound.sfxShoot();
       spawnParticles(p.x - 10, p.y + 14, '#00f5d4', 8);
       spawnFloatText(p.x + 10, p.y - 36, '閃！', '#00f5d4', 22);
-      if (game.time - lastStepVoice > 3) { lastStepVoice = game.time; sound.speak('閃身步！', true); }
+      if (game.time - lastStepVoice > 10) { lastStepVoice = game.time; sound.speak('閃身步！', true); }
     }
 
     function triggerFever() {
@@ -2238,7 +2238,7 @@
       }
       // 預測一點點未來，避免衝過頭
       if (game.demoFlapCd > 0) game.demoFlapCd -= dt;
-      if (!(game.demoFlapCd > 0) && p.vy > -80 && p.y + p.vy * 0.2 > bestY) { flap(); game.demoFlapCd = 0.12; }
+      if (!(game.demoFlapCd > 0) && p.vy > 0 && p.y + p.vy * 0.25 > bestY + 30) { flap(); game.demoFlapCd = 0.25; }
     }
     function startDemo() {
       demoSaved = { voice: sound.voiceOn, auto: input.autoMj, high: highScore };
