@@ -523,7 +523,7 @@
       <div id="stickerRow"></div>
       <div class="sticker-label">集滿 8 張歌詞貼紙＝整首歌唱完！</div>
     </div>
-    <div class="fly-hint">⬆️ 按住左半螢幕 / 空白鍵 向上噴射</div>
+    <div class="fly-hint">🥋 按住左半螢幕 / 空白鍵 用閃身步往上飛</div>
     <button id="dashBtn"><div class="cd" id="dashCd"></div>閃身步<span class="sub">[K / Shift]</span></button>
     <button id="mjBtn">發 MJ！<span class="sub">[J / Z / Enter]</span></button>
   </div>
@@ -536,9 +536,9 @@
       <div class="game-subtitle">邊飛邊發 MJ 🎩🕺🚀</div>
       <div class="game-subtitle">🐧 主角：咕咕嘎嘎企鵝</div>
       <div class="controls-box">
-        <div>🚀 <b>飛行控制：</b>按住 <b>左鍵 / 左半螢幕 / 空白鍵 / ↑</b> 向上噴射，放開緩緩滑翔。</div>
+        <div>🥋 <b>閃身步飛行：</b>咕咕嘎嘎不用噴射，靠閃身步飛！按住 <b>左鍵 / 左半螢幕 / 空白鍵 / ↑</b>，腰一擰、肩一錯，一步一步往上閃；放開就緩緩往下滑。</div>
         <div>💥 <b>發射 MJ：</b>狂點右下 <b>「發 MJ！」</b> 或按 <b>J / Z / X / Enter</b> 擊碎抽象障礙！</div>
-        <div>🥋 <b>閃身步：</b>按 <b>K / Shift</b> 或「閃身步」鈕，腰一擰就滑出去，自動閃開最近的障礙；<b>貼身才閃＝完美閃身</b>，時間變慢、加分加能量！</div>
+        <div>⚡ <b>閃身躲避：</b>按 <b>K / Shift</b> 或「閃身步」鈕，腰一擰就滑出去，自動閃開最近的障礙；<b>貼身才閃＝完美閃身</b>，時間變慢、加分加能量！</div>
         <div>🍜 <b>魔性道具：</b>吃牛肉麵回血、AI 芯片開啟三向狂發、黃金禮帽觸發 <b>大展鴻圖 FEVER</b>！</div>
         <div>🍼 <b>歌裡的東西都會飛來：</b>野生狗奶＝防護罩、好茶＝搖一搖清光障礙、武術師傅＝功夫無敵；打爆鼻屎奶奶會笑，肥嘟嘟要打三下！</div>
         <div>⏱️ <b>一首歌的時間：</b>原曲播完（約 1 分 14 秒）遊戲就結束，撐到最後還有剩的每顆心加 500 分！</div>
@@ -1110,7 +1110,8 @@
     const DASH_DIST = 120, DASH_TIME = 0.14, DASH_CD = 0; // 不用冷卻
     function doDash() {
       const p = game.player;
-      if (gameState !== STATE.PLAYING || p.dashCd > 0 || p.dashT > 0) return;
+      if (gameState !== STATE.PLAYING || p.dashCd > 0 || (p.dashT > 0 && p.dashKind === 'dodge')) return;
+      p.dashKind = 'dodge';
       // 找前方最近、快撞到的障礙
       let threat = null, best = 1e9;
       game.obstacles.forEach(o => {
@@ -1128,7 +1129,7 @@
       p.dashDir = dir;
       p.dashFrom = p.y;
       p.dashTo = Math.max(topLimit, Math.min(botLimit, p.y + dir * DASH_DIST));
-      p.dashT = DASH_TIME;
+      p.dashT = DASH_TIME; p.dashLen = DASH_TIME;
       p.dashSafe = 0.42;
       p.vy = 0;
       p.dashCd = DASH_CD;
@@ -1154,6 +1155,28 @@
         earnSticker('master', p.x, p.y);
       }
       sound.speak(perfect ? '閃身步！完美閃身！' : '閃身步！', true);
+    }
+
+    // 閃身步往上飛的一步：比閃身躲避短、沒有無敵
+    const STEP_DIST = 50, STEP_TIME = 0.11, STEP_GAP = 0.09;
+    let lastStepVoice = -99;
+    function flyStep(newPress) {
+      const p = game.player;
+      if (gameState !== STATE.PLAYING) return;
+      const topLimit = 48;
+      p.dashDir = -1;
+      p.dashFrom = p.y;
+      p.dashTo = Math.max(topLimit, p.y - STEP_DIST);
+      p.dashT = STEP_TIME; p.dashLen = STEP_TIME; p.dashKind = 'step';
+      p.hopGap = STEP_GAP;
+      p.vy = 0;
+      p.trail = [];
+      spawnParticles(p.x - 10, p.y + 14, '#00f5d4', 6);
+      if (newPress) {
+        sound.sfxShoot();
+        spawnFloatText(p.x + 10, p.y - 36, '閃！', '#00f5d4', 22);
+        if (game.time - lastStepVoice > 3) { lastStepVoice = game.time; sound.speak('閃身步！', true); }
+      }
     }
 
     function triggerFever() {
@@ -1412,26 +1435,17 @@
 
       if (game.demo) demoPilot(dt);
 
-      // 玩家噴射飛行物理（滑順手感）
+      // 閃身步飛行：按住就一步一步往上閃，放開就滑下來
       const thrusting = input.flyKey || input.flyPointer;
       const gravity = 980;
-      const thrust = -1780;
-
+      const p0 = game.player;
+      if (p0.hopGap > 0) p0.hopGap -= dt;
+      if (thrusting && p0.dashT <= 0 && !(p0.hopGap > 0)) flyStep(!p0.wasThrust);
+      p0.wasThrust = thrusting;
       if (game.player.dashT > 0) {
-        // 閃身中：不吃推力與重力
-      } else if (thrusting) {
-        game.player.vy += thrust * dt;
-        if (Math.random() < 0.7) {
-          const flameCols = ['#ff007f', '#ffea00', '#00f5d4'];
-          spawnParticles(
-            game.player.x - 24,
-            game.player.y + 12,
-            flameCols[Math.floor(Math.random() * flameCols.length)],
-            1
-          );
-        }
+        // 閃身中：不吃重力
       } else {
-        game.player.vy += gravity * dt;
+        game.player.vy += gravity * dt * (thrusting ? 0.35 : 1);
       }
 
       // 限制最大升降速度
@@ -1447,7 +1461,7 @@
           p.trail.push({ x: p.x, y: p.y });
           if (p.trail.length > 4) p.trail.shift();
           p.dashT = Math.max(0, p.dashT - dt);
-          const k = 1 - p.dashT / DASH_TIME;
+          const k = 1 - p.dashT / (p.dashLen || DASH_TIME);
           const e = 1 - Math.pow(1 - k, 3);
           p.y = p.dashFrom + (p.dashTo - p.dashFrom) * e;
           p.vy = 0;
@@ -2297,7 +2311,7 @@
       // 預測一點點未來，避免衝過頭
       input.flyKey = p.y + p.vy * 0.16 > bestY;
       // 快撞上就閃身步
-      if (p.dashT <= 0) {
+      if (!(p.dashT > 0 && p.dashKind === 'dodge')) {
         for (const o of game.obstacles) {
           const dx = o.x - p.x;
           if (dx > 0 && dx < 90 && Math.abs(o.y - p.y) < p.radius + o.radius + 4) { doDash(); break; }
