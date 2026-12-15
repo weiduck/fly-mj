@@ -264,7 +264,17 @@
       overflow: hidden;
     }
     #dashBtn span.sub { font-size: 10px; color: #b9fbc0; margin-top: 2px; }
-    #dashBtn.pressed { transform: scale(0.88); }
+    #dashBtn:active, #dashBtn.pressed {
+      transform: scale(0.86);
+      background: radial-gradient(circle at 30% 30%, #b9fbc0, #00f5d4 45%, #3a0ca3 85%);
+      box-shadow: 0 0 36px #00f5d4, 0 0 60px #b9fbc0;
+    }
+    #dashBtn.pop { animation: dashPop 0.28s ease-out; }
+    @keyframes dashPop {
+      0% { transform: scale(0.82); box-shadow: 0 0 40px #00f5d4, 0 0 70px #b9fbc0; }
+      60% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
     #dashBtn .cd { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.55); height: 0%; pointer-events: none; }
     #dashBtn.ready { box-shadow: 0 0 26px #00f5d4, 0 0 40px #b9fbc0; }
 
@@ -1113,6 +1123,9 @@
       if (gameState !== STATE.PLAYING) return;
       p.vy = -FLAP_V;
       p.twistT = 0.16; p.dashDir = -1;
+      // 按鈕也要有按下去的效果（點畫面、按空白鍵也會跟著閃）
+      const btn = document.getElementById('dashBtn');
+      if (btn) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
       sound.sfxShoot();
       spawnParticles(p.x - 10, p.y + 14, '#00f5d4', 8);
       spawnFloatText(p.x + 10, p.y - 36, '閃！', '#00f5d4', 22);
