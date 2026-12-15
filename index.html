@@ -523,7 +523,8 @@
       <div id="stickerRow"></div>
       <div class="sticker-label">集滿 8 張歌詞貼紙＝整首歌唱完！</div>
     </div>
-    <div class="fly-hint">🥋 點一下畫面 / 空白鍵＝閃身步往上一跳</div>
+    <div class="fly-hint">🥋 點畫面 / 空白鍵 / 「閃身步」鈕＝往上一跳</div>
+    <button id="dashBtn">閃身步<span class="sub">[空白鍵 / ↑]</span></button>
     <button id="mjBtn">發 MJ！<span class="sub">[J / Z / Enter]</span></button>
   </div>
 
@@ -535,7 +536,7 @@
       <div class="game-subtitle">邊飛邊發 MJ 🎩🕺🚀</div>
       <div class="game-subtitle">🐧 主角：咕咕嘎嘎企鵝</div>
       <div class="controls-box">
-        <div>🥋 <b>閃身步飛行：</b>咕咕嘎嘎靠閃身步飛！<b>點一下</b>左鍵 / 畫面 / 空白鍵 / ↑，腰一擰就往上閃一步；不點就會往下掉。要一下一下點，抓好節奏穿過障礙！</div>
+        <div>🥋 <b>閃身步飛行：</b>咕咕嘎嘎靠閃身步飛！<b>點一下</b>右下「閃身步」鈕、畫面、空白鍵或 ↑，腰一擰就往上閃一步；不點就會往下掉。要一下一下點，抓好節奏穿過障礙！</div>
         <div>💥 <b>發射 MJ：</b>狂點右下 <b>「發 MJ！」</b> 或按 <b>J / Z / X / Enter</b> 擊碎抽象障礙！</div>
         <div>🍜 <b>魔性道具：</b>吃牛肉麵回血、AI 芯片開啟三向狂發、黃金禮帽觸發 <b>大展鴻圖 FEVER</b>！</div>
         <div>🍼 <b>歌裡的東西都會飛來：</b>野生狗奶＝防護罩、好茶＝搖一搖清光障礙、武術師傅＝功夫無敵；打爆鼻屎奶奶會笑，肥嘟嘟要打三下！</div>
@@ -2363,6 +2364,15 @@
     });
 
 
+
+    // 右下角「閃身步」按鈕：點一下往上閃一步
+    const dashBtn = document.getElementById('dashBtn');
+    dashBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation(); e.preventDefault();
+      dashBtn.classList.add('pressed');
+      flap();
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => dashBtn.addEventListener(ev, () => dashBtn.classList.remove('pressed')));
 
     // 右下角「發 MJ！」按鈕
     mjBtn.addEventListener('pointerdown', (e) => {
